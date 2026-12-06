@@ -1,0 +1,8 @@
+# 系统临时文件
+Thumbs.db
+.DS_Store
+*.tmp
+
+# 编辑器目录
+.vscode/
+.idea/
