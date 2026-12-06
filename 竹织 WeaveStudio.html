@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>竹织 WeaveStudio · 竹藤编织建模与设计（V1.0.0 原型）</title>
+<title>竹织 WeaveStudio · 竹藤编织建模与设计（V2.2.1 原型）</title>
 <style>
 :root{
   --paper:#f5efe2; --panel:#fffdf7; --panel2:#faf5e9; --panel3:#f6efdf;
@@ -276,6 +276,8 @@ body.artisan .craftGrid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
 /* ---------------- V1.0：自由编织 / 评论 / 分享 ---------------- */
 .freeBar{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel2)}
 .freeBar .seg{margin-bottom:0;flex:0 0 auto}
+.freeBar .freeKeep{font-size:11px;margin:0 2px 0 0;white-space:nowrap;opacity:.92}
+.freeBar .freeKeep input{width:13px;height:13px}
 .freeBar .seg button{padding:4px 10px;font-size:11px}
 .freeBar .btn{padding:5px 10px;font-size:11px}
 .freeFoot{flex:0 0 auto;padding:8px 13px 10px;border-top:1px solid var(--line);background:var(--panel2);font-size:11px;line-height:1.7;color:var(--muted)}
@@ -301,7 +303,36 @@ textarea:focus{outline:1px solid #d6bd90}
   background:rgba(40,30,18,.92);color:#f6e9cf;font-size:11.5px;padding:6px 14px;border-radius:8px;letter-spacing:.4px}
 body.readonly #roBanner{display:block}
 body.readonly .rail.left,body.readonly #undoBtn,body.readonly #redoBtn,body.readonly .freeBar{display:none!important}
-</style>
+/* V2.1 涂抹笔刷面板 */
+.brushbox{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:none}
+.brushbox.on{display:block}
+.brushhead{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:2px}
+.brushhead b{color:var(--ink);font-weight:600}
+#brushSize{width:100%;accent-color:var(--accent)}
+.brushfoot{display:flex;align-items:center;gap:8px;margin-top:5px}
+.brushlegend{display:flex;gap:7px;align-items:center;font-size:10.5px;color:var(--muted);white-space:nowrap}
+.brushsw{width:11px;height:11px;border-radius:2px;border:1px solid rgba(90,70,40,.28)}
+
+/* 位图导入预览弹窗 */
+.bmpModal{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;background:rgba(28,20,10,.52);backdrop-filter:blur(2px)}
+.bmpModal.on{display:flex}
+.bmpCard{width:min(860px,94vw);max-height:94vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 30px 80px rgba(30,20,8,.35);overflow:hidden}
+.bmpHead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.bmpHead b{font-size:14px;color:var(--ink)}
+.bmpHead span{font-size:11px;color:var(--muted);margin-right:auto}
+.bmpHead button{border:0;background:none;font-size:20px;line-height:1;color:var(--muted);cursor:pointer}
+.bmpStage{position:relative;margin:12px 14px 0;background:#241a10;border:1px solid #3a2b18;border-radius:8px;overflow:hidden}
+.bmpStage canvas{display:block;width:100%;height:auto;max-height:44vh;object-fit:contain;cursor:grab;touch-action:none}
+.bmpStage canvas:active{cursor:grabbing}
+.bmpHint{position:absolute;left:10px;bottom:8px;padding:3px 8px;border-radius:5px;background:rgba(20,14,7,.66);color:#f1e2c4;font-size:11px;pointer-events:none}
+.bmpCtl{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:10px 14px 4px}
+.bmpCtl label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--ink2)}
+.bmpCtl label b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.bmpCtl input[type=range]{flex:1 1 100%;width:100%;margin:0}
+.bmpFoot{display:flex;align-items:center;gap:8px;padding:10px 14px 12px;border-top:1px solid var(--line);margin-top:8px}
+.bmpFoot .note{font-size:11px;color:var(--muted);margin-right:auto}
+.bmpFoot .btn{padding:6px 12px}
+@media (max-width:720px){.bmpCtl{grid-template-columns:1fr}}</style>
 </head>
 <body data-ws="structure">
 <div class="app">
@@ -310,7 +341,7 @@ body.readonly .rail.left,body.readonly #undoBtn,body.readonly #redoBtn,body.read
   <header class="topbar">
     <div class="brand">
       <span class="logo">竹</span>
-      <span class="bt">竹织 WeaveStudio<i>V1.5.1 原型</i></span>
+      <span class="bt">竹织 WeaveStudio<i>V2.2.1 原型</i></span>
     </div>
     <div class="projbox">
       <label>项目</label>
@@ -339,18 +370,35 @@ body.readonly .rail.left,body.readonly #undoBtn,body.readonly #redoBtn,body.read
           <button data-surf="cylinder" class="on">圆筒</button>
           <button data-surf="bowl">碗</button>
           <button data-surf="plate">盘</button>
+          <button data-surf="mat" title="席子／平板：开口平织，长宽与拱高可调">席</button>
         </div>
-        <div class="field">
-          <label>口径 <span class="v" id="vTop">16.0</span></label>
-          <input type="range" id="rTop" min="8" max="40" step="0.5" value="16">
+        <div id="surfSolids">
+          <div class="field">
+            <label>口径 <span class="v" id="vTop">16.0</span></label>
+            <input type="range" id="rTop" min="8" max="40" step="0.5" value="16">
+          </div>
+          <div class="field">
+            <label>底径 <span class="v" id="vBot">14.0</span></label>
+            <input type="range" id="rBot" min="5" max="38" step="0.5" value="14">
+          </div>
+          <div class="field">
+            <label>高度 <span class="v" id="vH">20.0</span></label>
+            <input type="range" id="hgt" min="3" max="32" step="0.5" value="20">
+          </div>
         </div>
-        <div class="field">
-          <label>底径 <span class="v" id="vBot">14.0</span></label>
-          <input type="range" id="rBot" min="5" max="38" step="0.5" value="14">
-        </div>
-        <div class="field">
-          <label>高度 <span class="v" id="vH">20.0</span></label>
-          <input type="range" id="hgt" min="3" max="32" step="0.5" value="20">
+        <div id="surfMat" style="display:none">
+          <div class="field">
+            <label>长度 <span class="v" id="vMatL">90.0</span> cm</label>
+            <input type="range" id="matL" min="40" max="180" step="5" value="90">
+          </div>
+          <div class="field">
+            <label>宽度 <span class="v" id="vMatW">60.0</span> cm</label>
+            <input type="range" id="matW" min="30" max="120" step="5" value="60">
+          </div>
+          <div class="field">
+            <label>拱高 <span class="v" id="vMatA">2.0</span> cm</label>
+            <input type="range" id="matA" min="0" max="15" step="0.5" value="2">
+          </div>
         </div>
         <div class="field">
           <label>条数策略</label>
@@ -390,18 +438,18 @@ body.readonly .rail.left,body.readonly #undoBtn,body.readonly #redoBtn,body.read
         <label class="chk"><input type="checkbox" id="chkRim" checked> 启用收边</label>
         <label class="chk"><input type="checkbox" id="chkWrap" checked> 细篾缠绕</label>
         <label class="chk"><input type="checkbox" id="chkBase" checked> 放射底片</label>
-        <div class="hint">沿条沿器沿走一圈压住经条断头；底片自盘心放射起底，一条螺旋篾盘绕交织，心中一圈收口。经数按底径自动推算。</div>
+        <div class="hint" id="edgeHint">沿条沿器沿走一圈压住经条断头；底片自盘心放射起底，一条螺旋篾盘绕交织，心中一圈收口。经数按底径自动推算。</div>
       </section>
 
       <section class="card">
         <h3>条数</h3>
         <div class="field">
           <label>经条数 <span class="v" id="vNU">42</span></label>
-          <input type="range" id="rNU" min="8" max="72" step="1" value="42">
+          <input type="range" id="rNU" min="8" max="240" step="1" value="42">
         </div>
         <div class="field">
           <label>纬条数 <span class="v" id="vNV">18</span></label>
-          <input type="range" id="rNV" min="4" max="72" step="1" value="18">
+          <input type="range" id="rNV" min="4" max="240" step="1" value="18">
         </div>
         <button class="btn ghost wide" id="alignBtn">按图案周期对齐</button>
       </section>
@@ -430,8 +478,8 @@ body.readonly .rail.left,body.readonly #undoBtn,body.readonly #redoBtn,body.read
 
       <section class="card">
         <h3>范围说明</h3>
-        <p class="mini" style="margin:0">V1.5.1 覆盖：3 类器型；矩阵／位图／组织刷；十字编织 3D；自由曲线求交＋自动交替＋奇环检测；连接；标识符三态与批量翻转；弯曲半径与浮长检查；备料与下料；口沿／底沿收边；放射底片；评论与只读分享；版本快照；立筋缠绕／口沿三股编辫／顶部盘结；自由曲线物理松弛；节点链；配方库（可装第三方 JSON）；下料优化；GLB／Blender／Rhino 单向导出。<br>
-        未包含：绞编与盘绕两类结构、参数化 3D 打印、AI 纹样生成、AR 预览、可编织顺序检查、多人实时协作与角色权限。</p>
+        <p class="mini" style="margin:0">V2.2.1 覆盖：4 类器型（圆筒／碗／盘＋席子平板，席子长宽拱高可调）；涂抹笔刷（可调笔刷大小与圆／方作用范围预览）；矩阵／位图／组织刷；十字编织 3D；自由曲线求交＋自动交替＋奇环检测；连接；标识符三态与批量翻转；弯曲半径与浮长检查；备料与下料；口沿／底沿收边；放射底片；评论与只读分享；版本快照；立筋缠绕／编辫／盘结；物理松弛；节点链；配方库；下料优化；GLB／Blender／Rhino 导出；位图导入预览（缩放／位移／旋转后再写入矩阵）；自由编织可分别隐藏原网格／器底／沿条；组织矩阵上限 240×240；<b>绞编与盘绕（工艺带形式）、参数化胎模 STL、Perlin／分形噪声＋域扭曲的本地生成式纹样＋SVG、AR 实景合成、可编织顺序检查</b>。<br>
+        未包含：整器级绞编／盘绕结构替换、真 WebXR 跟踪 AR、在线大模型纹样、多人实时协作与角色权限、光线追踪渲染。</p>
       </section>
     </aside>
 
@@ -453,6 +501,9 @@ body.readonly .rail.left,body.readonly #undoBtn,body.readonly #redoBtn,body.read
             <button data-fv="weave" class="on">起压</button>
             <button data-fv="curve">路线</button>
           </div>
+          <label class="chk freeKeep"><input type="checkbox" id="chkKeepGrid" disabled> 显示原网格</label>
+          <label class="chk freeKeep"><input type="checkbox" id="chkKeepBase" disabled> 显示器底</label>
+          <label class="chk freeKeep"><input type="checkbox" id="chkKeepRim" disabled> 显示沿条</label>
           <button class="btn ghost" id="freeSolve">求交求解</button>
           <button class="btn ghost" id="freeJoin">连接端点</button>
           <button class="btn ghost" id="freeDemo">示例</button>
@@ -485,7 +536,7 @@ body.readonly .rail.left,body.readonly #undoBtn,body.readonly #redoBtn,body.read
           <div style="display:flex;gap:14px;font-size:11px;color:var(--muted);flex-wrap:wrap">
             <span style="display:flex;align-items:center;gap:5px"><i style="width:12px;height:12px;background:#453523;border-radius:2px;display:inline-block"></i>经在上（经起）</span>
             <span style="display:flex;align-items:center;gap:5px"><i style="width:12px;height:12px;background:#f2e4c2;border:1px solid #dcc9a4;border-radius:2px;display:inline-block"></i>纬在上（纬起）</span>
-            <span>横向＝经条 1…N，纵向＝纬条 1…N</span>
+            <span>横向＝经条 1…N，纵向＝纬条 1…N（第 1 行在上）</span>
           </div>
         </div>
       </div>
@@ -562,15 +613,30 @@ body.readonly .rail.left,body.readonly #undoBtn,body.readonly #redoBtn,body.read
           <button data-tool="paint">涂抹</button>
         </div>
         <p class="mini" id="toolHint"></p>
+        <div class="brushbox" id="brushBox">
+          <div class="brushhead"><span>笔刷作用范围</span><b id="brushSizeVal">3 × 3 · 9 格</b></div>
+          <input type="range" id="brushSize" min="1" max="9" step="2" value="3">
+          <div class="brushfoot">
+            <div class="seg" id="brushShapeSeg" style="flex:1">
+              <button data-shape="round" class="on">圆刷</button>
+              <button data-shape="square">方刷</button>
+            </div>
+          </div>
+          <div class="brushlegend" style="margin-top:6px">
+            <span class="brushsw" style="background:rgba(0,150,180,.5);border:1px solid #0b6b7d"></span>作用范围
+            <span class="brushsw" style="background:#fff1cf;margin-left:6px"></span>纬在上
+            <span class="brushsw" style="background:#0d2430;margin-left:6px"></span>经在上
+          </div>
+        </div>
       </section>
 
       <section class="card rgroup" data-ws="structure">
         <h3>导入</h3>
         <div class="filerow">
-          <label class="btn ghost">位图 → 纹样<input type="file" id="bmpFile" accept="image/*" hidden></label>
+          <label class="btn ghost">位图 → 矩阵<input type="file" id="bmpFile" accept="image/*" hidden></label>
           <label class="btn ghost">CSV 数值表<input type="file" id="csvFile" accept=".csv,.txt" hidden></label>
         </div>
-        <p class="mini">位图：黑色＝经在上，按灰度阈值二值化。CSV：1＝经在上，−1＝纬在上（兼容视频里的映射表约定）。</p>
+        <p class="mini">位图：先预览、调大小／位置／角度，确认后再写入矩阵；黑色＝经在上。CSV：1＝经在上，−1＝纬在上（兼容视频里的映射表约定）。</p>
       </section>
 
       <section class="card rgroup" data-ws="structure">
@@ -716,10 +782,26 @@ body.readonly .rail.left,body.readonly #undoBtn,body.readonly #redoBtn,body.read
     <div class="item">告警 <b id="stWarn">—</b></div>
     <div class="sep"></div>
     <div class="item">重算 <b id="stMs">—</b></div>
-    <div class="note">竹织 WeaveStudio · 竹藤编织建模与设计 V1.5.1 原型</div>
+    <div class="note">竹织 WeaveStudio · 竹藤编织建模与设计 V2.2.1 原型</div>
   </footer>
 </div>
-<div id="toast"></div>
+
+<div class="bmpModal" id="bmpModal" aria-hidden="true">
+  <div class="bmpCard">
+    <div class="bmpHead"><b>位图 → 组织矩阵</b><span id="bmpGridLbl">—</span><button type="button" id="bmpClose" title="关闭">×</button></div>
+    <div class="bmpStage">
+      <canvas id="bmpPreview" width="720" height="420"></canvas>
+      <div class="bmpHint">拖动改位置 · 滚轮改大小 · 黑＝经在上</div>
+    </div>
+    <div class="bmpCtl">
+      <label>大小 <b id="bmpScaleV">100%</b><input type="range" id="bmpScale" min="15" max="300" step="1" value="100"></label>
+      <label>旋转 <b id="bmpRotV">0°</b><input type="range" id="bmpRot" min="-180" max="180" step="1" value="0"></label>
+      <label>左右 <b id="bmpDxV">0%</b><input type="range" id="bmpDx" min="-100" max="100" step="1" value="0"></label>
+      <label>上下 <b id="bmpDyV">0%</b><input type="range" id="bmpDy" min="-100" max="100" step="1" value="0"></label>
+    </div>
+    <div class="bmpFoot"><span class="note">先在这里定好大小／位置／角度，确认后再写入组织矩阵；可随时取消。</span><button class="btn ghost" id="bmpReset">重置</button><button class="btn ghost" id="bmpCancel">取消</button><button class="btn" id="bmpApply">导入组织矩阵</button></div>
+  </div>
+</div><div id="toast"></div>
 <div id="roBanner">只读分享视图 · 工匠可查看、评论，不可改结构</div>
 
 <script>
@@ -773,7 +855,7 @@ var PATTERN_DEFS = {
 /* ------------------------------ 全局状态 ------------------------------ */
 var state = {
   name: '圆筒斜纹篮',
-  surf: { type: 'cylinder', rT: 0.080, rB: 0.070, h: 0.200 },
+  surf: { type: 'cylinder', rT: 0.080, rB: 0.070, h: 0.200, L: 0.900, W: 0.600, arch: 0.020 },
   grid: { nU: 42, nV: 18 },
   cells: null,                      // 1 = 纬（横）在上；0 = 经（竖）在上
   strand: { w: 0.009, t: 0.0016, cVert: '#d9b374', cHorz: '#a5803f' },
@@ -781,7 +863,7 @@ var state = {
   base: { on: true },
   mat: { id: 'maozhu', name: '毛竹（占位值）', density: 780, price: 32, waste: 0.07, minBend: 0.0025 },
   craft: { stock: 2.00, head: 0.015, tail: 0.010, pass: 0.002, sec: 22, maxFloat: 4, maxGap: 0.006 },
-  ui: { pattern: 't21', tool: 'flip', pads: false, wire: false, spin: false, pick: 'one' },
+  ui: { pattern: 't21', tool: 'flip', pads: false, wire: false, spin: false, pick: 'one', brush: { size: 3, shape: 'round' }, freeKeep: { grid: false, base: false, rim: false } },
   sel: null, hover: null,
   selSet: [], flags: null, notes: [],
   free: { on: false, curves: [], manual: {}, locked: {}, selCurve: -1, conflicts: [] },
@@ -797,19 +879,30 @@ state.cells = makeCells(state.grid.nU, state.grid.nV, state.ui.pattern);
 state.flags = new Uint8Array(state.grid.nU * state.grid.nV);   // 0 自动 / 1 手工 / 2 锁定
 
 /* ------------------------------ 曲面（旋转体，u 周向、v 由底到沿） ------------------------------ */
+function isMat() { return state.surf.type === 'mat'; }
+function surfLen() { return Math.max(0.2, state.surf.L || 0.80); }
+function surfWid() { return Math.max(0.15, state.surf.W || 0.50); }
+function spanV() { return isMat() ? surfWid() : state.surf.h; }
+function rowV(i) { return 1 - (i + 0.5) / state.grid.nV; }   // 矩阵第 1 行在器口；3D 预览与编辑器同向
 function profileR(v) {
   var s = state.surf;
+  if (isMat()) return surfLen() * 0.5;
   if (s.type === 'bowl')  return s.rB + (s.rT - s.rB) * Math.pow(v, 0.62);
   if (s.type === 'plate') return s.rB + (s.rT - s.rB) * Math.pow(v, 0.32);
   return s.rB + (s.rT - s.rB) * v;
 }
 function profileY(v) {
   var s = state.surf;
+  if (isMat()) return 0;
   if (s.type === 'bowl')  return s.h * Math.pow(v, 0.90);
   if (s.type === 'plate') return s.h * Math.pow(v, 1.80);
   return s.h * v;
 }
 function surfPoint(u, v, out) {
+  if (isMat()) {
+    var arch = state.surf.arch || 0;
+    return out.set((u - 0.5) * surfLen(), arch * Math.sin(Math.PI * v), (v - 0.5) * surfWid());
+  }
   var a = u * Math.PI * 2, r = profileR(v);
   return out.set(r * Math.cos(a), profileY(v), r * Math.sin(a));
 }
@@ -824,7 +917,7 @@ function surfNormal(u, v, out) {
   if (out.lengthSq() < 1e-12) out.set(0, 1, 0); else out.normalize();
   return out;
 }
-function circumferenceAt(v) { return 2 * Math.PI * profileR(v); }
+function circumferenceAt(v) { return isMat() ? surfLen() : 2 * Math.PI * profileR(v); }
 
 /* ------------------------------ 3D 场景容器 ------------------------------ */
 var G = {
@@ -847,24 +940,24 @@ function ctrlPoints(dir, k) {
   var off = Math.max(state.strand.t * 0.5 + 0.00015, 0.0003);
   var pts = [], o, i, j;
 
-  if (dir === 'vert') {                       // 经条：u 固定，沿 v 上行
+  if (dir === 'vert') {                       // 经条：u 固定，沿 v 由口沿向下（矩阵第 1 行在口沿）
     var u = (k + 0.5) / nU;
-    var vEnd0 = 0, vEnd1 = 1;
-    if (state.edge && state.edge.on) {        // 收边：经条两端内缩，端头藏进沿条里
+    var vEnd0 = 1, vEnd1 = 0;
+    if (state.edge && state.edge.on && !isMat()) {  // 收边：经条两端内缩（席子为开口自由边）
       var dv = Math.min(state.edge.inset / Math.max(1e-6, state.surf.h), (0.5 / nV) * 0.78);
-      vEnd0 = dv; vEnd1 = 1 - dv;
+      vEnd0 = 1 - dv; vEnd1 = dv;
     }
     o = new Float32Array(nV);
     for (i = 0; i < nV; i++) o[i] = (state.cells[i * nU + k] === 0) ? off : -off;
     pts.push({ u: u, v: vEnd0, o: o[0] });
-    for (i = 0; i < nV; i++) pts.push({ u: u, v: (i + 0.5) / nV, o: o[i] });
+    for (i = 0; i < nV; i++) pts.push({ u: u, v: rowV(i), o: o[i] });
     pts.push({ u: u, v: vEnd1, o: o[nV - 1] });
   } else {                                    // 纬条：v 固定，沿 u 绕一圈（闭合）
-    var v = (k + 0.5) / nV;
+    var v = rowV(k);
     o = new Float32Array(nU);
     for (j = 0; j < nU; j++) o[j] = (state.cells[k * nU + j] === 1) ? off : -off;
     for (j = 0; j < nU; j++) pts.push({ u: (j + 0.5) / nU, v: v, o: o[j] });
-    pts.push({ u: 1 + 0.5 / nU, v: v, o: o[0] });   // 闭合回到第 0 格
+    if (!isMat()) pts.push({ u: 1 + 0.5 / nU, v: v, o: o[0] });   // 旋转体闭合回第 0 格；席子两端为自由边
   }
   return pts;
 }
@@ -1045,6 +1138,7 @@ function buildRimGeom(vEdge, rN, rB) {
 
 /* ------------------------------ 底片：放射起底 ＋ 螺旋纬 ＋ 盘心收口 ------------------------------ */
 function buildBasePlan() {
+  if (isMat()) return null;                 // 席子为平板，不做放射底片
   var w = state.strand.w, R = profileR(0);
   var r0 = Math.max(0.005, w * 0.85), pitch = w * 1.35;
   if (R <= r0 + pitch * 0.8) return null;
@@ -1226,7 +1320,7 @@ function clearStrands() {
 }
 
 function buildEdges() {
-  if (!state.edge || !state.edge.on) return;
+  if (!state.edge || !state.edge.on || isMat()) return;
   var d = state.edge.d;
   var rN = d * 0.46, rB = d * 0.68;            // 截面：贴壁方向薄、沿口沿方向宽
   var vs = [1, 0];                             // v=1 口沿，v=0 底沿
@@ -1274,6 +1368,20 @@ function addStrand(dir, k) {
   else { disposeMesh(G.mHorz[k]); G.mHorz[k] = mesh; G.infoHorz[k] = res.info; }
 }
 
+/* 自由编织生效时，可分别保留／隐藏原网格、器底、沿条：只影响显示，不改数据 */
+function applyFreeVisibility() {
+  var on = !!(state.free && state.free.on);
+  var k = state.ui.freeKeep || {};
+  var showGrid = !on || !!k.grid, showBase = !on || !!k.base, showRim = !on || !!k.rim;
+  var i;
+  for (i = 0; i < G.mVert.length; i++) if (G.mVert[i]) G.mVert[i].visible = showGrid;
+  for (i = 0; i < G.mHorz.length; i++) if (G.mHorz[i]) G.mHorz[i].visible = showGrid;
+  for (i = 0; i < G.base.length; i++) if (G.base[i]) G.base[i].visible = showBase;
+  for (i = 0; i < G.edges.length; i++) if (G.edges[i]) G.edges[i].visible = showRim;
+  if (G.pads) G.pads.visible = showGrid;
+  if (G.marker) G.marker.visible = showGrid;
+}
+
 function buildAll() {
   var t0 = performance.now();
   clearStrands();
@@ -1284,6 +1392,7 @@ function buildAll() {
   buildEdges();
   rebuildPads();
   updateMarker();
+  applyFreeVisibility();
   state.lastMs = performance.now() - t0;
   if (hooks.change) hooks.change();
 }
@@ -1303,7 +1412,7 @@ function rebuildCrossing(id) {
 /* ------------------------------ 交点、标识符与标记 ------------------------------ */
 var _cp = new V3(), _cn = new V3();
 function crossingPoint(i, j, p, n) {
-  var u = (j + 0.5) / state.grid.nU, v = (i + 0.5) / state.grid.nV;
+  var u = (j + 0.5) / state.grid.nU, v = rowV(i);
   surfPoint(u, v, p);
   var nn = n || _cn;
   surfNormal(u, v, nn);
@@ -1325,7 +1434,7 @@ function rebuildPads() {
   var inst = new THREE.InstancedMesh(geo, mat, nU * nV);
   inst.frustumCulled = false;
   var m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V3(), p = new V3();
-  var pitchU = circumferenceAt(0.5) / nU, pitchV = state.surf.h / nV;
+  var pitchU = circumferenceAt(0.5) / nU, pitchV = spanV() / nV;
   var rad = Math.max(0.0012, Math.min(pitchU, pitchV) * 0.16);
   for (var i = 0; i < nV; i++) for (var j = 0; j < nU; j++) {
     crossingPoint(i, j, p);
@@ -1367,7 +1476,7 @@ function updateMarker() {
   G.marker.position.copy(p);
   G.marker.quaternion.setFromUnitVectors(new V3(0, 0, 1), n);
   G.marker.visible = true;
-  var pitch = Math.min(circumferenceAt(0.5) / nU, state.surf.h / state.grid.nV);
+  var pitch = Math.min(circumferenceAt(0.5) / nU, spanV() / state.grid.nV);
   G.marker.scale.setScalar(Math.max(0.6, pitch / 0.011));
 }
 
@@ -1454,11 +1563,12 @@ function initGL() {
 
 function fitCamera() {
   var s = state.surf, rMax = Math.max(s.rT, s.rB);
+  if (isMat()) { G.cam.dist = Math.max(0.42, surfLen() * 1.18, surfWid() * 1.55); return; }
   G.cam.dist = Math.max(0.30, s.h * 2.9, rMax * 3.6);
 }
 
 function updateCamera() {
-  var tgt = new V3(0, state.surf.h * 0.5, 0);
+  var tgt = new V3(0, isMat() ? (state.surf.arch || 0) * 0.5 : state.surf.h * 0.5, 0);
   var th = G.cam.theta, ph = G.cam.phi, d = G.cam.dist;
   G.camera.position.set(
     tgt.x + d * Math.sin(ph) * Math.sin(th),
@@ -1583,7 +1693,7 @@ function alternatingConflicts(cells, nU, nV) {
     if (cells[i * nU + j] === cells[(i - 1) * nU + j]) list.push({ i: i, j: j, dir: '经', k: j, focus: { i: i, j: j } });
   for (i = 0; i < nV; i++) for (j = 1; j < nU; j++)
     if (cells[i * nU + j] === cells[i * nU + j - 1]) list.push({ i: i, j: j, dir: '纬', k: i, focus: { i: i, j: j } });
-  for (i = 0; i < nV; i++)
+  if (!isMat()) for (i = 0; i < nV; i++)
     if (cells[i * nU] === cells[i * nU + nU - 1]) list.push({ i: i, j: 0, dir: '纬(闭合)', k: i, focus: { i: i, j: 0 } });
   return { count: list.length, first: list[0] || null, list: list };
 }
@@ -1598,7 +1708,10 @@ function runChecks() {
 
   /* 1. 接缝：经条数是否整除图案周期（筒形闭合方向） */
   var pat = PATTERN_DEFS[state.ui.pattern];
-  if (nU % pat.period !== 0) {
+  if (isMat()) {
+    items.push({ level: 'ok', title: '开口平织',
+      detail: '席子为矩形开口面：经条沿长度 ' + surfLen().toFixed(2) + ' m、纬条沿宽度 ' + surfWid().toFixed(2) + ' m，两端均为自由边，不做闭合接缝；图案横向按「' + pat.label + '」连续排布。' });
+  } else if (nU % pat.period !== 0) {
     items.push({ level: 'warn', title: '接缝图案错位',
       detail: '经条数 ' + nU + ' 不是「' + pat.label + '」周期 ' + pat.period + ' 的整数倍，闭合处图案会断开；若要求严格上下交替，此处即为无法消解的奇环',
       focus: { i: 0, j: nU - 1 } });
@@ -1646,7 +1759,7 @@ function runChecks() {
 
   /* 3. 孔隙 */
   var gapU = circumferenceAt(0.5) / nU - state.strand.w;
-  var gapV = state.surf.h / nV - state.strand.w;
+  var gapV = spanV() / nV - state.strand.w;
   var gap = Math.max(gapU, gapV);
   if (gap > cf.maxGap) {
     items.push({ level: 'warn', title: '篾间孔隙偏大',
@@ -1668,7 +1781,10 @@ function runChecks() {
   }
 
   /* 4b. 收边 */
-  if (state.edge && state.edge.on) {
+  if (isMat()) {
+    items.push({ level: 'info', title: '边缘处理',
+      detail: '席子为开口平板，四边为自由边；当前不做沿条收边与底片，可在后续加「包边／缠边」工艺。' });
+  } else if (state.edge && state.edge.on) {
     items.push({ level: 'info', title: '沿条收边',
       detail: '口沿／底沿各 1 圈沿条（直径 ' + (state.edge.d * 1000).toFixed(1) + ' mm），经条端头内缩 ' +
         (state.edge.inset * 1000).toFixed(1) + ' mm 藏进沿条' +
@@ -1678,7 +1794,9 @@ function runChecks() {
   }
 
   /* 4c. 底片 */
-  if (state.base && state.base.on && G.infoBase) {
+  if (isMat()) {
+    items.push({ level: 'info', title: '底片', detail: '席子为平板，不做放射底片。' });
+  } else if (state.base && state.base.on && G.infoBase) {
     var ib = G.infoBase;
     items.push({ level: 'ok', title: '放射底片',
       detail: ib.nS + ' 根放射经条 ＋ 1 条螺旋纬（' + ib.turns.toFixed(1) + ' 圈，单条长 ' +
@@ -1813,8 +1931,8 @@ function applyPattern(key, silent) {
 }
 
 function setGrid(nU, nV, key) {
-  nU = Math.max(6, Math.min(80, Math.round(nU)));
-  nV = Math.max(4, Math.min(80, Math.round(nV)));
+  nU = Math.max(6, Math.min(240, Math.round(nU)));
+  nV = Math.max(4, Math.min(240, Math.round(nV)));
   state.grid.nU = nU; state.grid.nV = nV;
   state.cells = makeCells(nU, nV, key || state.ui.pattern);
   state.flags = new Uint8Array(nU * nV);
@@ -1873,6 +1991,7 @@ function renderOnce() {
 /* ------------------------------ 导出 API ------------------------------ */
 window.WS = {
   state: state, PATTERN_DEFS: PATTERN_DEFS, hooks: hooks, G: G,
+  isMat: isMat, surfLen: surfLen, surfWid: surfWid, spanV: spanV,
   init: function () {
     fitCamera();
     var ok = initGL();
@@ -1880,7 +1999,7 @@ window.WS = {
     if (ok) resizeGL();
     return ok;
   },
-  buildAll: buildAll, rebuildCrossing: rebuildCrossing, rebuildPads: rebuildPads,
+  buildAll: buildAll, rebuildCrossing: rebuildCrossing, rebuildPads: rebuildPads, applyFreeVisibility: applyFreeVisibility,
   applyPattern: applyPattern, setGrid: setGrid, snapshot: snapshot, restore: restore,
   select: select, resizeGL: resizeGL, cameraPreset: cameraPreset,
   setWireframe: setWireframe, setPads: setPads, renderOnce: renderOnce,
@@ -1936,6 +2055,11 @@ function resetHistory() {
 /* ------------------------------ 状态刷新 ------------------------------ */
 function craftVisible() { return document.body.dataset.ws === 'craft'; }
 
+function hudSurfText() {
+  if (WS.isMat()) return '席子 · 长 ' + nf(WS.surfLen() * 100, 1) + ' × 宽 ' + nf(WS.surfWid() * 100, 1) + ' cm · 拱高 ' + nf((S.surf.arch || 0) * 100, 1) + ' cm';
+  return ({ cylinder: '圆筒', bowl: '碗', plate: '浅盘', mat: '席子' }[S.surf.type] || S.surf.type) +
+    ' · 口径 ' + nf(S.surf.rT * 200, 1) + ' / 底径 ' + nf(S.surf.rB * 200, 1) + ' cm · 高 ' + nf(S.surf.h * 100, 1) + ' cm';
+}
 function updateStatus() {
   var st = WS.stats(), nU = S.grid.nU;
   $('stCross').textContent = st.crossings;
@@ -1944,8 +2068,7 @@ function updateStatus() {
   $('stSel').textContent = S.sel == null ? '—'
     : '(' + (Math.floor(S.sel / nU) + 1) + ', ' + (S.sel % nU + 1) + ')';
   $('stMs').textContent = nf(S.lastMs, 1) + ' ms';
-  $('hudSurf').textContent = ({ cylinder: '圆筒', bowl: '碗', plate: '浅盘' }[S.surf.type]) +
-    ' · 口径 ' + nf(S.surf.rT * 200, 1) + ' / 底径 ' + nf(S.surf.rB * 200, 1) + ' cm · 高 ' + nf(S.surf.h * 100, 1) + ' cm';
+  $('hudSurf').textContent = hudSurfText();
   $('hudGrid').textContent = S.grid.nU + ' × ' + S.grid.nV + ' = ' + (S.grid.nU * S.grid.nV) + ' 交点';
   if (S.free && S.free.on && window.__wsV1 && window.__wsV1.FREE.res) {
     var fs = window.__wsV1.FREE.res.stats;
@@ -1981,6 +2104,7 @@ function refreshAll() {
   drawMatrix();
   drawSketch();
   updateSelBox();
+  if (window.__syncFreeKeep) window.__syncFreeKeep();
 }
 
 /* ------------------------------ 工作区切换 ------------------------------ */
@@ -2053,6 +2177,44 @@ function drawMatrix() {
     ctx.stroke();
   }
 
+  /* 涂抹笔刷作用范围与样式预览 */
+  if (S.ui.tool === 'paint' && S.hover != null) {
+    var hbi = Math.floor(S.hover / nU), hbj = S.hover % nU;
+    var bmeta = S.ui.brush || { size: 3, shape: 'round' };
+    var rad = Math.floor(bmeta.size / 2), offs = brushOffsets(), of;
+    var fp = WS.PATTERN_DEFS[S.ui.pattern].f;
+    for (of = 0; of < offs.length; of++) {
+      var di = offs[of][0], dj = offs[of][1];
+      var gi = hbi + di, gj = hbj + dj;
+      if (gi < 0 || gj < 0 || gi >= nV || gj >= nU) continue;
+      var on = fp(di, dj) ? 1 : 0;
+      var px = L.ox + gj * cw, py = L.oy + gi * cw;
+      ctx.fillStyle = 'rgba(0,150,180,.46)';
+      ctx.fillRect(px, py, cw, cw);
+      ctx.strokeStyle = 'rgba(225,248,252,.28)';
+      ctx.lineWidth = 0.6;
+      ctx.strokeRect(px + 0.3, py + 0.3, cw - 0.6, cw - 0.6);
+      ctx.fillStyle = on ? '#fff1cf' : '#0d2430';
+      ctx.fillRect(px + cw / 2 - 1.6, py + cw / 2 - 1.6, 3.2, 3.2);
+    }
+    ctx.save();
+    ctx.strokeStyle = 'rgba(224,118,42,.95)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    if (bmeta.shape === 'square') {
+      ctx.strokeRect(L.ox + (hbj - rad) * cw - 1, L.oy + (hbi - rad) * cw - 1, (rad * 2 + 1) * cw + 2, (rad * 2 + 1) * cw + 2);
+    } else {
+      ctx.beginPath();
+      ctx.arc(L.ox + hbj * cw + cw / 2, L.oy + hbi * cw + cw / 2, (rad + 0.5) * cw, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(138,95,44,.92)';
+    ctx.font = '11px "Noto Sans SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText('作用范围 · 笔刷 ' + bmeta.size + '×' + bmeta.size + ' · ' + (bmeta.shape === 'square' ? '方' : '圆') + ' · ' + offs.length + ' 格', L.W - 10, 6);
+  }
+
   /* 悬停 */
   if (S.hover != null) {
     var hi = Math.floor(S.hover / nU), hj = S.hover % nU;
@@ -2114,9 +2276,38 @@ function setCell(i, j, val) {
   WS.rebuildCrossing(id);
 }
 
+/* 笔刷足迹：返回相对中心的 [di,dj] 偏移；size 为奇数 1/3/5/7/9 */
+function brushOffsets() {
+  var b = S.ui.brush || { size: 3, shape: 'round' };
+  var size = Math.max(1, Math.min(9, b.size | 0));
+  var rad = Math.floor(size / 2), out = [], di, dj;
+  for (di = -rad; di <= rad; di++) for (dj = -rad; dj <= rad; dj++) {
+    if (b.shape === 'round' && di * di + dj * dj > (rad + 0.35) * (rad + 0.35)) continue;
+    out.push([di, dj]);
+  }
+  return out;
+}
+
+function syncBrushUI() {
+  var b = S.ui.brush || { size: 3, shape: 'round' };
+  var bb = $('brushBox'); if (bb) bb.classList.toggle('on', S.ui.tool === 'paint');
+  var bs = $('brushSize'); if (bs) bs.value = b.size;
+  var bl = $('brushSizeVal'); if (bl) bl.textContent = b.size + ' × ' + b.size + ' · ' + brushOffsets().length + ' 格';
+  var sg = document.querySelectorAll('#brushShapeSeg button');
+  for (var q = 0; q < sg.length; q++) sg[q].classList.toggle('on', sg[q].dataset.shape === b.shape);
+  if (S.ui.tool === 'paint' && S.hover != null) drawMatrix();
+}
+
 function applyBrush(i, j, ai, aj) {
   var f = WS.PATTERN_DEFS[S.ui.pattern].f;
-  setCell(i, j, f(i - ai, j - aj) ? 1 : 0);
+  var offs = brushOffsets(), nU = S.grid.nU, nV = S.grid.nV, k, bi, bj, count = 0;
+  for (k = 0; k < offs.length; k++) {
+    bi = i + offs[k][0]; bj = j + offs[k][1];
+    if (bi < 0 || bj < 0 || bi >= nV || bj >= nU) continue;
+    setCell(bi, bj, f(bi - ai, bj - aj) ? 1 : 0);
+    count++;
+  }
+  return count;
 }
 
 function bindMatrix() {
@@ -2126,7 +2317,7 @@ function bindMatrix() {
     if (window.__wsV1 && window.__wsV1.LOOK && window.__wsV1.LOOK.ro) { toast('只读视图不能改结构。'); return; }
     var c = cellFromEvent(ev);
     if (!c) return;
-    cv.setPointerCapture && cv.setPointerCapture(ev.pointerId);
+    try { if (cv.setPointerCapture) cv.setPointerCapture(ev.pointerId); } catch (e) { }
     if (S.ui.tool === 'flip') {
       MC.drag = { mode: 'flip', last: c.i + ':' + c.j, changed: true };
       setCell(c.i, c.j, S.cells[c.i * S.grid.nU + c.j] ? 0 : 1);
@@ -2326,14 +2517,14 @@ function updateSeam() {
 
 /* ------------------------------ 模板 ------------------------------ */
 var TPL = [
-  { name: '圆筒斜纹篮', surf: { type: 'cylinder', rT: 0.080, rB: 0.070, h: 0.200 }, w: 0.009, t: 0.0016, pat: 't21', nU: 42, nV: 18 },
+  { name: '圆筒斜纹篮', surf: { type: 'cylinder', rT: 0.080, rB: 0.070, h: 0.200, L: 0.900, W: 0.600, arch: 0.020 }, w: 0.009, t: 0.0016, pat: 't21', nU: 42, nV: 18 },
   { name: '碗 · 平纹果盘', surf: { type: 'bowl', rT: 0.120, rB: 0.034, h: 0.090 }, w: 0.008, t: 0.0015, pat: 'plain', nU: 64, nV: 12 },
   { name: '盘 · 菱格托盘', surf: { type: 'plate', rT: 0.140, rB: 0.062, h: 0.040 }, w: 0.007, t: 0.0012, pat: 'diamond', nU: 72, nV: 10 }
 ];
 
 function applyTemplate(idx) {
   var t = TPL[idx];
-  S.surf = { type: t.surf.type, rT: t.surf.rT, rB: t.surf.rB, h: t.surf.h };
+  S.surf = { type: t.surf.type, rT: t.surf.rT, rB: t.surf.rB, h: t.surf.h, L: 0.900, W: 0.600, arch: 0.020 };
   S.strand.w = t.w; S.strand.t = t.t;
   S.ui.pattern = t.pat;
   S.name = t.name;
@@ -2349,6 +2540,15 @@ function applyTemplate(idx) {
 function syncControls() {
   var s = S.surf;
   $('rTop').value = s.rT * 200; $('rBot').value = s.rB * 200; $('hgt').value = s.h * 100;
+  var isM = s.type === 'mat';
+  if ($('surfSolids')) $('surfSolids').style.display = isM ? 'none' : '';
+  if ($('surfMat')) $('surfMat').style.display = isM ? '' : 'none';
+  if ($('matL')) $('matL').value = WS.surfLen() * 100;
+  if ($('matW')) $('matW').value = WS.surfWid() * 100;
+  if ($('matA')) $('matA').value = (s.arch || 0) * 100;
+  if ($('vMatL')) $('vMatL').textContent = nf(WS.surfLen() * 100, 1);
+  if ($('vMatW')) $('vMatW').textContent = nf(WS.surfWid() * 100, 1);
+  if ($('vMatA')) $('vMatA').textContent = nf((s.arch || 0) * 100, 1);
   $('vTop').textContent = nf(s.rT * 200, 1);
   $('vBot').textContent = nf(s.rB * 200, 1);
   $('vH').textContent = nf(s.h * 100, 1);
@@ -2363,6 +2563,10 @@ function syncControls() {
   $('vRimIn').textContent = nf(S.edge.inset * 1000, 1);
   $('chkRim').checked = S.edge.on; $('chkWrap').checked = S.edge.wrap;
   $('chkBase').checked = !!S.base.on;
+  $('chkRim').disabled = isM; $('chkWrap').disabled = isM; $('chkBase').disabled = isM;
+  if ($('edgeHint')) $('edgeHint').textContent = isM
+    ? '席子为开口平板：四边为自由边，当前不做沿条收边与放射底片；可在「工艺」页加包边／缠边。'
+    : '沿条沿器沿走一圈压住经条断头；底片自盘心放射起底，一条螺旋篾盘绕交织，心中一圈收口。经数按底径自动推算。';
   $('projName').value = S.name;
   $('matSel').value = S.mat.id;
   $('mDen').textContent = S.mat.density + ' kg/m³';
@@ -2388,9 +2592,18 @@ function syncControls() {
   $('floatIn').value = S.craft.maxFloat;
   $('gapIn').value = S.craft.maxGap * 1000;
 
+  var __b = S.ui.brush || { size: 3, shape: 'round' };
   $('toolHint').textContent = S.ui.tool === 'flip'
     ? '点击格子＝翻转该交点的上下关系；按住拖动可连续翻转。'
-    : '以「' + WS.PATTERN_DEFS[S.ui.pattern].label + '」为笔刷，按住拖动在局部涂抹。';
+    : '以「' + WS.PATTERN_DEFS[S.ui.pattern].label + '」为笔刷，' + (__b.shape === 'square' ? '方刷' : '圆刷') + ' ' + __b.size + '×' + __b.size + '（' + brushOffsets().length + ' 格），按住拖动涂抹。';
+  var __bb = $('brushBox');
+  if (__bb) __bb.classList.toggle('on', S.ui.tool === 'paint');
+  var __bs = $('brushSize');
+  if (__bs) __bs.value = __b.size;
+  var __bl = $('brushSizeVal');
+  if (__bl) __bl.textContent = __b.size + ' × ' + __b.size + ' · ' + brushOffsets().length + ' 格';
+  var __sgs = document.querySelectorAll('#brushShapeSeg button');
+  for (var __q = 0; __q < __sgs.length; __q++) __sgs[__q].classList.toggle('on', __sgs[__q].dataset.shape === __b.shape);
 }
 
 var rebuildTimer = null;
@@ -2410,9 +2623,21 @@ function bindControls() {
     segs[i].onclick = function () {
       var t = this.dataset.surf;
       S.surf.type = t;
-      if (t === 'bowl') S.surf.h = Math.min(S.surf.h, 0.11);
-      if (t === 'plate') S.surf.h = Math.min(S.surf.h, 0.05);
-      WS.cameraPreset('iso');
+      if (t === 'mat') {
+        S.surf.L = S.surf.L || 0.800; S.surf.W = S.surf.W || 0.500; S.surf.arch = (S.surf.arch == null ? 0.020 : S.surf.arch);
+        S.surf.rT = S.surf.L / 2; S.surf.rB = S.surf.L / 2; S.surf.h = S.surf.W;
+        S.edge.on = false; S.base.on = false;
+        WS.cameraPreset('top');
+        if ($('countMode').value === 'width') {
+          var mp = S.strand.w * 1.28;
+          WS.setGrid(Math.max(8, Math.min(240, Math.round(WS.surfLen() / mp))), Math.max(4, Math.min(240, Math.round(WS.surfWid() / mp))), S.ui.pattern);
+        }
+      } else {
+        if (t === 'bowl') S.surf.h = Math.min(S.surf.h, 0.11);
+        if (t === 'plate') S.surf.h = Math.min(S.surf.h, 0.05);
+        S.edge.on = true; S.base.on = true;
+        WS.cameraPreset('iso');
+      }
       WS.buildAll(); syncControls(); record(); refreshAll();
     };
   }
@@ -2436,6 +2661,23 @@ function bindControls() {
   }
   $('rTop').oninput = $('rBot').oninput = $('hgt').oninput = function () { surfChanged(); };
   $('rTop').onchange = $('rBot').onchange = $('hgt').onchange = function () { record(); };
+
+  function matChanged() {
+    S.surf.L = Math.max(0.2, +$('matL').value / 100);
+    S.surf.W = Math.max(0.15, +$('matW').value / 100);
+    S.surf.arch = Math.max(0, +$('matA').value / 100);
+    S.surf.rT = S.surf.L / 2; S.surf.rB = S.surf.L / 2; S.surf.h = S.surf.W;
+    if ($('countMode').value === 'width') {
+      var pitch = S.strand.w * 1.28;
+      var nU = Math.max(8, Math.min(240, Math.round(WS.surfLen() / pitch)));
+      var nV = Math.max(4, Math.min(240, Math.round(WS.surfWid() / pitch)));
+      if (nU !== S.grid.nU || nV !== S.grid.nV) WS.setGrid(nU, nV, S.ui.pattern);
+    }
+    WS.cameraPreset('top');
+    scheduleRebuild(); syncControls();
+  }
+  if ($('matL')) $('matL').oninput = $('matW').oninput = $('matA').oninput = function () { matChanged(); };
+  if ($('matL')) $('matL').onchange = $('matW').onchange = $('matA').onchange = function () { record(); };
 
   $('sw').oninput = function () {
     S.strand.w = +this.value / 1000; $('vW').textContent = nf(S.strand.w * 1000, 1);
@@ -2540,39 +2782,197 @@ function bindControls() {
   /* 工具切换 */
   var tools = document.querySelectorAll('#toolSeg button');
   for (var q = 0; q < tools.length; q++) {
-    tools[q].onclick = function () { S.ui.tool = this.dataset.tool; syncControls(); };
+    tools[q].onclick = function () { S.ui.tool = this.dataset.tool; syncControls(); drawMatrix(); };
   }
 
-  /* 位图导入 */
-  $('bmpFile').onchange = function (ev) {
-    var f = ev.target.files && ev.target.files[0];
-    if (!f) return;
-    var img = new Image();
-    img.onload = function () {
-      var nU = S.grid.nU, nV = S.grid.nV;
-      var c = document.createElement('canvas'); c.width = nU; c.height = nV;
-      var cx = c.getContext('2d');
-      cx.fillStyle = '#fff'; cx.fillRect(0, 0, nU, nV);
-      /* 按短边等比铺满，保持图形不变形 */
-      var ar = img.width / img.height, boxAr = nU / nV, w, h, ox, oy;
-      if (ar > boxAr) { h = nV; w = nV * ar; ox = (nU - w) / 2; oy = 0; }
-      else { w = nU; h = nU / ar; ox = 0; oy = (nV - h) / 2; }
-      cx.drawImage(img, ox, oy, w, h);
-      var data = cx.getImageData(0, 0, nU, nV).data;
-      for (var i = 0; i < nV; i++) {
-        for (var j = 0; j < nU; j++) {
-          var k = (i * nU + j) * 4;
-          var lum = (data[k] * 0.299 + data[k + 1] * 0.587 + data[k + 2] * 0.114) / 255;
-          S.cells[i * nU + j] = lum < 0.5 ? 0 : 1;   /* 黑＝经在上 */
-        }
-      }
-      WS.buildAll(); record(); refreshAll();
-      toast('位图已转为 ' + nU + '×' + nV + ' 的组织图。');
-    };
-    img.src = URL.createObjectURL(f);
+  /* 笔刷大小与形状 */
+  var bsEl = $('brushSize');
+  if (bsEl) bsEl.oninput = function () {
+    S.ui.brush.size = Math.max(1, Math.min(9, parseInt(this.value, 10) || 1));
+    syncControls(); drawMatrix();
   };
+  var shapeSeg = $('brushShapeSeg');
+  if (shapeSeg) shapeSeg.addEventListener('click', function (e) {
+    var b = e.target; if (!b || b.tagName !== 'BUTTON') return;
+    S.ui.brush.shape = b.dataset.shape === 'square' ? 'square' : 'round';
+    syncControls(); drawMatrix();
+  });
 
-  /* CSV 导入 */
+  /* 位图导入：先预览并调大小／位置／角度，确认后再写入组织矩阵 */
+var BMP = { img: null, url: null, scale: 100, dx: 0, dy: 0, rot: 0, drag: null, nU: 0, nV: 0 };
+
+function bmpRaster() {
+  var nU = BMP.nU, nV = BMP.nV, img = BMP.img;
+  var c = document.createElement('canvas'); c.width = nU; c.height = nV;
+  var cx = c.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, nU, nV);
+  var base = Math.min(nU / img.width, nV / img.height);
+  var s = base * (BMP.scale / 100);
+  cx.imageSmoothingEnabled = true;
+  cx.save();
+  cx.translate(nU / 2 + BMP.dx * nU / 100, nV / 2 + BMP.dy * nV / 100);
+  cx.rotate(BMP.rot * Math.PI / 180);
+  cx.scale(s, s);
+  cx.drawImage(img, -img.width / 2, -img.height / 2);
+  cx.restore();
+  var d = cx.getImageData(0, 0, nU, nV).data;
+  var out = new Uint8Array(nU * nV);
+  for (var i = 0; i < nV; i++) {
+    for (var j = 0; j < nU; j++) {
+      var k = (i * nU + j) * 4;
+      var lum = (d[k] * 0.299 + d[k + 1] * 0.587 + d[k + 2] * 0.114) / 255;
+      out[i * nU + j] = lum < 0.5 ? 0 : 1;   /* 黑＝经在上 */
+    }
+  }
+  return out;
+}
+
+function bmpColorCanvas(cells) {
+  var nU = BMP.nU, nV = BMP.nV;
+  var c = document.createElement('canvas'); c.width = nU; c.height = nV;
+  var cx = c.getContext('2d');
+  var id = cx.createImageData(nU, nV), d = id.data, p;
+  for (var i = 0; i < nV; i++) {
+    for (var j = 0; j < nU; j++) {
+      p = (i * nU + j) * 4;
+      if (cells[i * nU + j]) { d[p] = 244; d[p + 1] = 230; d[p + 2] = 200; d[p + 3] = 255; }
+      else { d[p] = 42; d[p + 1] = 32; d[p + 2] = 21; d[p + 3] = 255; }
+    }
+  }
+  cx.putImageData(id, 0, 0);
+  return c;
+}
+
+function bmpBox(w, h) {
+  var pad = 24, aw = w - pad * 2, ah = h - pad * 2;
+  var ar = BMP.nU / BMP.nV, boxAr = aw / ah, bw, bh;
+  if (ar > boxAr) { bw = aw; bh = aw / ar; } else { bh = ah; bw = ah * ar; }
+  return { x: (w - bw) / 2, y: (h - bh) / 2, w: bw, h: bh };
+}
+
+function bmpDraw() {
+  var cv = $('bmpPreview'); if (!cv || !BMP.img) return;
+  var ctx = cv.getContext('2d'), w = cv.width, h = cv.height;
+  var g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#3a2c1b'); g.addColorStop(1, '#211810');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  var box = bmpBox(w, h), cells = bmpRaster(), tmp = bmpColorCanvas(cells);
+  ctx.fillStyle = '#f7f0df'; ctx.fillRect(box.x, box.y, box.w, box.h);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tmp, box.x, box.y, box.w, box.h);
+  ctx.imageSmoothingEnabled = true;
+  ctx.strokeStyle = 'rgba(255,235,200,.5)'; ctx.lineWidth = 1;
+  ctx.strokeRect(box.x - 0.5, box.y - 0.5, box.w + 1, box.h + 1);
+  ctx.fillStyle = 'rgba(45,36,24,.86)';
+  ctx.font = '11px "Noto Sans SC","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText(BMP.nU + ' × ' + BMP.nV + ' 交点', box.x + 2, box.y + 6);
+  var on = cells.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(45,36,24,.72)';
+  ctx.fillText('纬在上 ' + on + ' / ' + cells.length + ' 格', box.x + box.w - 2, box.y + 6);
+  ctx.textAlign = 'left';
+}
+
+function bmpSyncUI() {
+  $('bmpScale').value = BMP.scale; $('bmpScaleV').textContent = Math.round(BMP.scale) + '%';
+  $('bmpRot').value = BMP.rot; $('bmpRotV').textContent = Math.round(BMP.rot) + '°';
+  $('bmpDx').value = BMP.dx; $('bmpDxV').textContent = Math.round(BMP.dx) + '%';
+  $('bmpDy').value = BMP.dy; $('bmpDyV').textContent = Math.round(BMP.dy) + '%';
+}
+
+function bmpClose() {
+  var m = $('bmpModal'); if (m) { m.classList.remove('on'); m.setAttribute('aria-hidden', 'true'); }
+  if (BMP.url) { try { URL.revokeObjectURL(BMP.url); } catch (e) { } }
+  BMP.img = null; BMP.url = null; BMP.drag = null;
+}
+
+function bmpReset() {
+  BMP.scale = 100; BMP.dx = 0; BMP.dy = 0; BMP.rot = 0;
+  bmpSyncUI(); bmpDraw();
+}
+
+function bmpApply() {
+  if (!BMP.img) return;
+  var nU = BMP.nU, nV = BMP.nV;
+  if (S.grid.nU !== nU || S.grid.nV !== nV) { toast('网格已变化，请重新打开位图预览。'); return; }
+  var cells = bmpRaster();
+  for (var i = 0; i < cells.length; i++) S.cells[i] = cells[i];
+  if (S.flags) S.flags = new Uint8Array(S.cells.length);
+  S.sel = null; S.selSet = [];
+  WS.buildAll(); record(); refreshAll();
+  var on = cells.reduce(function (a, v) { return a + (v ? 1 : 0); }, 0);
+  bmpClose();
+  toast('位图已按当前大小／位置／角度写入 ' + nU + '×' + nV + ' 矩阵（纬在上 ' + on + ' 格）' + (S.free.on ? '；自由编织生效中，切回网格后参与 3D。' : '。'));
+}
+
+function bmpLoad(url) {
+  if (BMP.url && BMP.url !== url) { try { URL.revokeObjectURL(BMP.url); } catch (e) { } }
+  var img = new Image();
+  img.onload = function () {
+    BMP.img = img; BMP.url = url; BMP.scale = 100; BMP.dx = 0; BMP.dy = 0; BMP.rot = 0;
+    BMP.nU = S.grid.nU; BMP.nV = S.grid.nV;
+    $('bmpGridLbl').textContent = BMP.nU + ' × ' + BMP.nV + ' 交点 · 黑＝经在上';
+    bmpSyncUI(); bmpDraw();
+    $('bmpModal').classList.add('on'); $('bmpModal').setAttribute('aria-hidden', 'false');
+  };
+  img.onerror = function () { toast('位图读取失败。'); };
+  img.src = url;
+}
+
+/* 位图选择 → 打开预览，不立即写入 */
+$('bmpFile').onchange = function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  bmpLoad(URL.createObjectURL(f));
+  this.value = '';
+};
+
+(function () {
+  var m = $('bmpModal'); if (!m) return;
+  $('bmpClose').onclick = bmpClose; $('bmpCancel').onclick = bmpClose; $('bmpApply').onclick = bmpApply; $('bmpReset').onclick = bmpReset;
+  m.addEventListener('pointerdown', function (e) { if (e.target === m) bmpClose(); });
+  function bindRange(id, key) {
+    var el = $(id); if (!el) return;
+    el.oninput = function () { BMP[key] = parseFloat(this.value) || 0; bmpSyncUI(); bmpDraw(); };
+  }
+  bindRange('bmpScale', 'scale'); bindRange('bmpRot', 'rot'); bindRange('bmpDx', 'dx'); bindRange('bmpDy', 'dy');
+
+  var cv = $('bmpPreview');
+  cv.addEventListener('pointerdown', function (e) {
+    if (!BMP.img) return;
+    var box = bmpBox(cv.width, cv.height);
+    BMP.drag = { x: e.clientX, y: e.clientY, dx: BMP.dx, dy: BMP.dy, w: box.w, h: box.h };
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { }
+    e.preventDefault();
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!BMP.drag) return;
+    var sx = cv.width / cv.clientWidth, sy = cv.height / cv.clientHeight;
+    var mx = (e.clientX - BMP.drag.x) * sx, my = (e.clientY - BMP.drag.y) * sy;
+    BMP.dx = Math.max(-100, Math.min(100, BMP.drag.dx + mx / BMP.drag.w * 100));
+    BMP.dy = Math.max(-100, Math.min(100, BMP.drag.dy + my / BMP.drag.h * 100));
+    bmpSyncUI(); bmpDraw();
+  });
+  function up() { BMP.drag = null; }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', function (e) {
+    if (!BMP.img) return;
+    e.preventDefault();
+    BMP.scale = Math.max(15, Math.min(300, BMP.scale - e.deltaY * 0.12));
+    bmpSyncUI(); bmpDraw();
+  }, { passive: false });
+})();
+
+window.__wsBmp = {
+  open: function (url) { bmpLoad(url); toast('位图预览已打开。'); },
+  state: function () { return BMP; },
+  raster: bmpRaster,
+  apply: bmpApply,
+  draw: bmpDraw
+};
+
+/* CSV 导入 */
   $('csvFile').onchange = function (ev) {
     var f = ev.target.files && ev.target.files[0];
     if (!f) return;
@@ -2915,6 +3315,8 @@ function boot() {
   window.__booted = true;
 }
 
+if (window.WS) window.WS.hudSurfText = hudSurfText;
+
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
@@ -3233,9 +3635,7 @@ function buildFree() {
   if (!FREE.group) { FREE.group = new THREE.Group(); G.root.add(FREE.group); }
   clearFree();
   var on = !!S.free.on;
-  G.mVert.forEach(function (m) { if (m) m.visible = !on; });
-  G.mHorz.forEach(function (m) { if (m) m.visible = !on; });
-  if (G.pads) G.pads.visible = !on;
+  if (WS.applyFreeVisibility) WS.applyFreeVisibility();
   if (!on) { FREE.group.visible = false; FREE.codes = []; return; }
   FREE.group.visible = true;
   buildShell(true);
@@ -3646,7 +4046,8 @@ function info() {
     '曲线 <b>' + st.curves + '</b> · 交点 <b>' + st.crossings + '</b> · 奇环 <b class="' + (st.conflicts ? 'bad' : '') + '">' + st.conflicts +
     '</b> · 最长浮 <b>' + st.maxFloat + '</b> · 篾长 <b>' + nf(len * 100, 1) + ' cm</b>' +
     ' · 最小曲率 <b>' + nf((isFinite(minR) && minR < 1e8 ? minR * 1000 : 0), 1) + ' mm</b>' +
-    (st.conflicts ? '<br><span class="bad">奇环：</span>红线标出的是无法完全交替的位置，点交点可手工接受一处。' : '<br>每条曲线沿路径严格上下交替；交点标识符点一下即可翻转。');
+    (st.conflicts ? '<br><span class="bad">奇环：</span>红线标出的是无法完全交替的位置，点交点可手工接受一处。' : '<br>每条曲线沿路径严格上下交替；交点标识符点一下即可翻转。') +
+    '<br><span style="color:#8b7a5e">原网格／器底／沿条默认隐藏，可在上方「显示原网格／显示器底／显示沿条」逐项打开对照。</span>';
 }
 window.WS_freeRefresh = function (silent) {
   if (!S.free.on) { if (S.free.curves.length) { /* 保留 */ } }
@@ -3940,7 +4341,7 @@ function unb64u(str) {
 }
 function applyProject(d) {
   S.name = d.name || S.name;
-  if (d.surf) { S.surf.type = d.surf.type; S.surf.rT = d.surf.rT; S.surf.rB = d.surf.rB; S.surf.h = d.surf.h; }
+  if (d.surf) { S.surf.type = d.surf.type; S.surf.rT = d.surf.rT; S.surf.rB = d.surf.rB; S.surf.h = d.surf.h; if (d.surf.L) S.surf.L = d.surf.L; if (d.surf.W) S.surf.W = d.surf.W; if (d.surf.arch != null) S.surf.arch = d.surf.arch; }
   if (d.strand) { S.strand.w = d.strand.w; S.strand.t = d.strand.t; S.strand.cVert = d.strand.cVert; S.strand.cHorz = d.strand.cHorz; }
   if (d.edge) { S.edge.on = !!d.edge.on; S.edge.wrap = !!d.edge.wrap; S.edge.d = d.edge.d; S.edge.inset = d.edge.inset; }
   if (d.base) S.base.on = !!d.base.on;
@@ -3970,8 +4371,11 @@ function syncUI() {
   var el;
   if ((el = $('projName'))) el.value = S.name;
   if (document.getElementById('hudSurf')) {
-    document.getElementById('hudSurf').textContent = ({ cylinder: '圆筒', bowl: '碗', plate: '浅盘' }[S.surf.type]) +
-      ' · 口径 ' + nf(S.surf.rT * 200, 1) + ' / 底径 ' + nf(S.surf.rB * 200, 1) + ' cm · 高 ' + nf(S.surf.h * 100, 1) + ' cm';
+    var __sf = S.surf;
+    var __ht = __sf.type === 'mat'
+      ? '席子 · 长 ' + (WS.surfLen() * 100).toFixed(1) + ' × 宽 ' + (WS.surfWid() * 100).toFixed(1) + ' cm · 拱高 ' + ((__sf.arch || 0) * 100).toFixed(1) + ' cm'
+      : ({ cylinder: '圆筒', bowl: '碗', plate: '浅盘' }[__sf.type] || __sf.type) + ' · 口径 ' + (__sf.rT * 200).toFixed(1) + ' / 底径 ' + (__sf.rB * 200).toFixed(1) + ' cm · 高 ' + (__sf.h * 100).toFixed(1) + ' cm';
+    document.getElementById('hudSurf').textContent = __ht;
     document.getElementById('hudGrid').textContent = S.grid.nU + ' × ' + S.grid.nV + ' = ' + (S.grid.nU * S.grid.nV) + ' 交点';
   }
   var nu = $('rNU'), nv = $('rNV');
@@ -4151,6 +4555,26 @@ function bindUI() {
     lab.innerHTML = '<input type="checkbox" id="chkFree"> 自由编织生效';
     fb.insertBefore(lab, $('freeSolve'));
     $('chkFree').checked = !!S.free.on;
+    /* 原网格／器底／沿条的显示开关：只在自由编织生效时可用 */
+    if (!S.ui.freeKeep) S.ui.freeKeep = { grid: false, base: false, rim: false };
+    function syncFreeKeep() {
+      var keys = [['Grid', 'grid'], ['Base', 'base'], ['Rim', 'rim']], i, el, kk;
+      for (i = 0; i < keys.length; i++) {
+        el = $('chkKeep' + keys[i][0]); if (!el) continue;
+        el.checked = !!S.ui.freeKeep[keys[i][1]];
+        el.disabled = !S.free.on;
+      }
+    }
+    [['Grid', 'grid'], ['Base', 'base'], ['Rim', 'rim']].forEach(function (pair) {
+      var el = $('chkKeep' + pair[0]); if (!el) return;
+      el.onchange = function () {
+        S.ui.freeKeep[pair[1]] = this.checked;
+        if (WS.applyFreeVisibility) WS.applyFreeVisibility();
+        if (WS.renderOnce) WS.renderOnce();
+      };
+    });
+    syncFreeKeep();
+    window.__syncFreeKeep = syncFreeKeep;
     $('chkFree').onchange = function () {
       if (LOOK.ro) { this.checked = !this.checked; toast('只读视图不能切换。'); return; }
       S.free.on = this.checked;
@@ -4159,8 +4583,10 @@ function bindUI() {
       if (S.free.on) solve();
       buildFree(); paint2D(); info();
       WS.buildAll();
+      if (WS.applyFreeVisibility) WS.applyFreeVisibility();
+      syncFreeKeep();
       if (WS.hooks.change) WS.hooks.change();
-      toast(S.free.on ? '已切到自由编织：3D 与备料改按曲线计算。' : '已切回网格编织。');
+      toast(S.free.on ? '已切到自由编织：3D 与备料改按曲线计算；原网格／器底／沿条默认隐藏。' : '已切回网格编织。');
     };
   }
 
@@ -4935,7 +5361,7 @@ function initPanel() {
   wrap.id = 'v15Wrap';
   wrap.className = 'v15Wrap';
   wrap.innerHTML = [
-    '<div class="v15head"><b>V1.5 · 辅料与工艺</b><span id="v15WrapStat">辅料统计</span></div>',
+    '<div class="v15head"><b>辅料与工艺</b><span id="v15WrapStat">辅料统计</span></div>',
     '<div class="v15Grid">',
     '  <div class="v15card"><h4>缠绕（立筋包缠）</h4>',
 '    <label class="v15chk"><input type="checkbox" id="v15WrapOn">启用</label>',
@@ -5134,7 +5560,7 @@ window.__wsV15Test = function () {
 (function () {
   var st = document.createElement('style');
   st.textContent = [
-    '.v15Wrap{flex:0 0 530px;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line);background:var(--panel2)}',
+    '.v15Wrap{flex:0 0 clamp(430px,62vh,570px);min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line);background:var(--panel2)}',
     '.v15head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 13px;background:#f7efdd;border-bottom:1px solid var(--line);font-size:12px;color:#46331d}',
     '.v15head span{font-size:10.5px;color:#8b7451}',
     '.v15Grid{flex:1 1 auto;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:min-content;gap:6px;padding:7px 12px 10px}',
@@ -5185,10 +5611,880 @@ function boot() {
   try { V15.rebuild(); } catch (e) { }
   try { V15.refresh(); } catch (e) { }
 }
+
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
 })();
+
+</script>
+
+<script>
+
+/* =====================================================================
+   竹织 WeaveStudio · V2.0 扩展
+   绞编 / 盘绕；参数化 3D 打印（STL 胎模）；AI 辅助纹样；AR 实景合成预览；
+   可编织顺序检查
+   ===================================================================== */
+(function () {
+  var S = WS.state, G = WS.G;
+  function nf(x, d) { return (x - 0) === x ? x.toFixed(d === undefined ? 1 : d) : '—'; }
+  function $(id) { return document.getElementById(id); }
+
+  var V20 = {
+    twine: { on: false, v: 0.5, amp: 6.0, pitch: 16.0, d: 2.0 },
+    coil:  { on: false, n: 6, gap: 9.0, w: 9.0, v0: 0.16, v1: 0.40 },
+    mold:  { wall: 3.0, scale: 100 },
+    ai:    { style: 'geo', sym: 2, density: 50, seed: 7, scale: 5, warp: 0.45 },
+    ar:    { scale: 88, dx: 0, dy: 0, bg: null },
+    seq:   { done: false, steps: [], conflicts: 0, warnings: [] },
+    g: null,
+    info: { twineLen: 0, twineTurns: 0, coilLen: 0, coilTurns: 0, moldTris: 0, moldBytes: 0, aiCells: 0, seqSteps: 0, seqSec: 0, seqConflict: 0 },
+    checks: function () {
+      var out = [], i = V20.info;
+      if (V20.twine.on) {
+        out.push({ level: V20.twine.pitch < 3 * V20.twine.d ? 'warn' : 'ok', title: '绞编',
+          detail: '沿 v=' + Math.round(V20.twine.v * 100) + '% 处两股互绞（幅 ' + nf(V20.twine.amp, 1) + ' mm、节距 ' + nf(V20.twine.pitch, 1) + ' mm、篾径 ' + nf(V20.twine.d, 1) + ' mm），' + i.twineTurns + ' 节，单股 ' + nf(i.twineLen * 100, 1) + ' cm。' });
+      } else out.push({ level: 'info', title: '绞编', detail: '未启用；绞编带可作为口沿或腰箍的独立构件。' });
+      if (V20.coil.on) {
+        out.push({ level: (V20.coil.v1 - V20.coil.v0) * Math.abs(WS.profileY(1) - WS.profileY(0)) < V20.coil.n * V20.coil.gap / 1000 ? 'warn' : 'ok', title: '盘绕',
+          detail: i.coilTurns + ' 圈盘绕带，' + Math.round(V20.coil.v0 * 100) + '–' + Math.round(V20.coil.v1 * 100) + '% 高度，圈距 ' + nf(V20.coil.gap, 1) + ' mm、条宽 ' + nf(V20.coil.w, 1) + ' mm，单条 ' + nf(i.coilLen * 100, 1) + ' cm。' });
+      } else out.push({ level: 'info', title: '盘绕', detail: '未启用；盘绕为连续螺旋带，只做局部箍带，不替换整器结构。' });
+      out.push({ level: V20.mold.wall >= 2 ? 'ok' : 'warn', title: '参数化 3D 打印',
+        detail: '胎模壁厚 ' + nf(V20.mold.wall, 1) + ' mm、缩放 ' + V20.mold.scale + '%，' + (i.moldTris ? (i.moldTris + ' 三角面 / ' + nf(i.moldBytes / 1024, 0) + ' KB STL') : '尚未生成；导出即按当前器型生成水密壳体。') });
+      out.push({ level: 'info', title: 'AI 辅助纹样',
+        detail: '本地生成式纹样（规则 + 噪声，非在线大模型）：' + (i.aiCells ? (i.aiCells + ' 格预览，' + (V20.aiApplied ? '已写入组织矩阵' : '尚未写入')) : '尚未生成') + '；可导出 SVG 供纸雕、折扇等平面工艺复用。' });
+      out.push({ level: 'info', title: 'AR 预览',
+        detail: '离线实景合成：透明底 3D 帧叠加照片/摄像头画面，非实时跟踪 AR；WebXR 设备不作为本版依赖。' });
+      out.push({ level: V20.seq.done ? (V20.seq.conflicts ? 'warn' : 'ok') : 'info', title: '可编织顺序',
+        detail: V20.seq.done ? ('工序 ' + V20.seq.steps.length + ' 步，约 ' + nf(V20.seq.sec / 60, 1) + ' h，层冲突 ' + V20.seq.conflicts + ' 处，层间提示 ' + (V20.seq.notes ? V20.seq.notes.length : 0) + ' 条。' + (V20.seq.warnings[0] || ''))
+          : '未检查；按「胎模 → 底片 → 经条 → 辅料带 → 纬条逐条」推工序，并检查辅料带与纬条层的先后冲突。' });
+      return out;
+    }
+  };
+
+  /* ---------------- 曲面取样 ---------------- */
+  function P(u, v) { return WS.pointAt(u, v); }
+  function NRM(u, v) {
+    var e = 0.0012;
+    var du = P(u + e, v).sub(P(u - e, v));
+    var dv = P(u, v + e).sub(P(u, v - e));
+    var n = dv.clone().cross(du);
+    if (n.length() < 1e-9) n.set(0, 1, 0);
+    return n.normalize();
+  }
+  function tube(pts, rad, closed, color, seg) {
+    var c = new THREE.CatmullRomCurve3(pts, !!closed, 'catmullrom', 0.5);
+    var geo = new THREE.TubeGeometry(c, seg || Math.max(24, pts.length * 2), rad, 6, !!closed);
+    var mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.72, metalness: 0.02 });
+    var m = new THREE.Mesh(geo, mat);
+    m.castShadow = true; m.receiveShadow = true;
+    return m;
+  }
+
+  /* ---------------- 绞编 ---------------- */
+  function buildTwine() {
+    var d = V20.twine.d / 1000, amp = V20.twine.amp / 1000;
+    var v = Math.min(0.97, Math.max(0.03, V20.twine.v));
+    var C = WS.circumferenceAt(1);
+    var turns = Math.max(3, Math.round(C / Math.max(0.008, V20.twine.pitch / 1000)));
+    var grp = new THREE.Group(), s, i, f, th, p, n, per = 0;
+    for (s = 0; s < 2; s++) {
+      var pts = [], prev = null, len = 0;
+      for (i = 0; i <= turns * 18; i++) {
+        f = i / (turns * 18);
+        th = f * turns * Math.PI * 2 + s * Math.PI;
+        p = P(f, v); n = NRM(f, v);
+        var q = new THREE.Vector3().copy(p)
+          .addScaledVector(n, amp * 0.85 * Math.cos(th));
+        q.y += amp * 0.55 * Math.sin(th);
+        pts.push(q);
+        if (prev) len += q.distanceTo(prev);
+        prev = q;
+      }
+      per = Math.max(per, len);
+      pts[pts.length - 1].copy(pts[0]);
+      grp.add(tube(pts, d * 0.5, true, s ? 0x9a7038 : 0xc09555, 320));
+    }
+    V20.info.twineTurns = turns; V20.info.twineLen = per;
+    return grp;
+  }
+
+  /* ---------------- 盘绕 ---------------- */
+  function buildCoil() {
+    var n = Math.max(2, Math.min(16, Math.round(V20.coil.n)));
+    var w = V20.coil.w / 1000, v0 = Math.min(0.95, Math.max(0.03, V20.coil.v0)), v1 = Math.min(0.98, Math.max(v0 + 0.05, V20.coil.v1));
+    var seg = Math.max(160, n * 48), pts = [], prev = null, len = 0, i, f, ang, u, v, p;
+    for (i = 0; i <= seg; i++) {
+      f = i / seg;
+      ang = f * n * Math.PI * 2;
+      u = (ang / (Math.PI * 2)) % 1;
+      v = v0 + (v1 - v0) * f;
+      p = P(u, v);
+      pts.push(new THREE.Vector3(p.x, p.y, p.z).addScaledVector(NRM(u, v), w * 0.35));
+      if (prev) len += pts[pts.length - 1].distanceTo(prev);
+      prev = pts[pts.length - 1];
+    }
+    V20.info.coilTurns = n; V20.info.coilLen = len;
+    return tube(pts, w * 0.5, false, 0xb9884a, seg);
+  }
+
+  V20.rebuild = function () {
+    if (!G || !G.scene) return;
+    if (V20.g) {
+      G.scene.remove(V20.g);
+      V20.g.traverse(function (o) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+      });
+    }
+    V20.g = new THREE.Group();
+    V20.g.name = 'v20';
+    G.scene.add(V20.g);
+    try { if (V20.twine.on) V20.g.add(buildTwine()); } catch (e) { say('绞编生成失败：' + e.message, true); }
+    try { if (V20.coil.on) V20.g.add(buildCoil()); } catch (e) { say('盘绕生成失败：' + e.message, true); }
+    if (WS.renderOnce) { try { WS.renderOnce(); } catch (e) { } }
+    if (typeof V20.onDone === 'function') V20.onDone();
+  };
+
+  var _buildAll = WS.buildAll;
+  WS.buildAll = function () {
+    var r = _buildAll.apply(this, arguments);
+    try { V20.rebuild(); } catch (e) { }
+    return r;
+  };
+
+  var _checks = WS.runChecks;
+  WS.runChecks = function () {
+    var r = _checks.apply(this, arguments);
+    try { r = r.concat(V20.checks()); } catch (e) { }
+    return r;
+  };
+
+  /* ---------------- 参数化 3D 打印：胎模 STL ---------------- */
+  function stlFacet(n, a, b, c, out) {
+    out.push('  facet normal ' + n.x.toFixed(6) + ' ' + n.y.toFixed(6) + ' ' + n.z.toFixed(6));
+    out.push('    outer loop');
+    out.push('      vertex ' + a.x.toFixed(6) + ' ' + a.y.toFixed(6) + ' ' + a.z.toFixed(6));
+    out.push('      vertex ' + b.x.toFixed(6) + ' ' + b.y.toFixed(6) + ' ' + b.z.toFixed(6));
+    out.push('      vertex ' + c.x.toFixed(6) + ' ' + c.y.toFixed(6) + ' ' + c.z.toFixed(6));
+    out.push('    endloop');
+    out.push('  endfacet');
+  }
+  function STLNormal(a, b, c) {
+    var u = b.clone().sub(a), v = c.clone().sub(a), n = u.cross(v);
+    if (n.length() < 1e-12) return new THREE.Vector3(0, 0, 1);
+    return n.normalize();
+  }
+  function addTri(a, b, c, refDir, out) {
+    var n = STLNormal(a, b, c);
+    if (refDir && n.dot(refDir) < 0) { var t = b; b = c; c = t; n.negate(); }
+    stlFacet(n, a, b, c, out);
+  }
+
+  V20.buildMoldSTL = function () {
+    var nU = S.grid.nU, nV = S.grid.nV;
+    var wall = Math.max(0.001, V20.mold.wall / 1000), sc = Math.max(0.3, V20.mold.scale / 100);
+    var outer = [], inner = [], i, j, p, n;
+    for (j = 0; j <= nV; j++) {
+      var ro = [], ri = [];
+      for (i = 0; i < nU; i++) {
+        p = P(i / nU, j / nV); n = NRM(i / nU, j / nV);
+        ro.push(p.clone().multiplyScalar(sc));
+        ri.push(p.clone().addScaledVector(n, -wall).multiplyScalar(sc));
+      }
+      outer.push(ro); inner.push(ri);
+    }
+    var out = ['solid weave_mold_v2'];
+    var ref;
+    for (j = 0; j < nV; j++) {
+      for (i = 0; i < nU; i++) {
+        var i2 = (i + 1) % nU;
+        // 外表面
+        ref = NRM((i + 0.5) / nU, (j + 0.5) / nV);
+        addTri(outer[j][i], outer[j][i2], outer[j + 1][i2], ref, out);
+        addTri(outer[j][i], outer[j + 1][i2], outer[j + 1][i], ref, out);
+        // 内表面（反向参考）
+        ref = NRM((i + 0.5) / nU, (j + 0.5) / nV).negate();
+        addTri(inner[j][i], inner[j][i2], inner[j + 1][i2], ref, out);
+        addTri(inner[j][i], inner[j + 1][i2], inner[j + 1][i], ref, out);
+      }
+    }
+    // 底环（法向朝下）
+    for (i = 0; i < nU; i++) {
+      var k = (i + 1) % nU;
+      addTri(outer[0][i], inner[0][i], inner[0][k], new THREE.Vector3(0, -1, 0), out);
+      addTri(outer[0][i], inner[0][k], outer[0][k], new THREE.Vector3(0, -1, 0), out);
+      addTri(outer[nV][i], inner[nV][i], inner[nV][k], new THREE.Vector3(0, 1, 0), out);
+      addTri(outer[nV][i], inner[nV][k], outer[nV][k], new THREE.Vector3(0, 1, 0), out);
+    }
+    out.push('endsolid weave_mold_v2');
+    var txt = out.join('\n');
+    V20.info.moldTris = (2 * nU * nV * 2) + (4 * nU);
+    V20.info.moldBytes = txt.length;
+    return txt;
+  };
+
+  /* ---------------- AI 辅助纹样（本地生成） ---------------- */
+  function hash2(x, y, s) {
+    var v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
+    return v - Math.floor(v);
+  }
+  function fade5(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+  /* 经典 Perlin 梯度噪声：整数格点随机方向、五次平滑插值，输出约 [-0.7,0.7] */
+  function pnoise(x, y, s) {
+    var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    function dot(ix, iy) {
+      var h = hash2(ix, iy, s), a = h * Math.PI * 2;
+      return Math.cos(a) * (x - ix) + Math.sin(a) * (y - iy);
+    }
+    var a = dot(xi, yi), b = dot(xi + 1, yi), c = dot(xi, yi + 1), d = dot(xi + 1, yi + 1);
+    var u = fade5(xf), v = fade5(yf);
+    return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+  }
+  function noise01(x, y, s) { return Math.max(0, Math.min(1, 0.5 + 0.72 * pnoise(x, y, s))); }
+  function fbm(x, y, s, oct) {
+    var sum = 0, amp = 0.5, tot = 0, i, o = oct || 4;
+    for (i = 0; i < o; i++) { sum += amp * noise01(x, y, s + i * 7); tot += amp; x *= 2.02; y *= 2.02; amp *= 0.5; }
+    return sum / tot;
+  }
+  function ridged(x, y, s) { var n = fbm(x, y, s); return 1 - Math.abs(2 * n - 1); }
+  function warpPt(x, y, s, amt) {
+    var wx = fbm(x * 1.7 + 11.3, y * 1.7, s + 3), wy = fbm(x * 1.7, y * 1.7 + 7.9, s + 5);
+    return [x + (wx - 0.5) * amt * 2, y + (wy - 0.5) * amt * 2];
+  }
+
+  V20.genPattern = function () {
+    var nU = S.grid.nU, nV = S.grid.nV, a = V20.ai, seed = a.seed, scale = a.scale || 5, warp = a.warp == null ? 0.45 : a.warp;
+    var cells = new Uint8Array(nU * nV), i, j, val = [];
+    for (j = 0; j < nV; j++) {
+      for (i = 0; i < nU; i++) {
+        var x = i / nU, y = j / nV, v;
+        var wp = warpPt(x * scale, y * scale, seed, warp);
+        var wx = wp[0] / scale, wy = wp[1] / scale;
+        if (a.style === 'geo') {
+          var k = Math.max(2, Math.round(scale));
+          var fx = wx * k - Math.floor(wx * k), fy = wy * k - Math.floor(wy * k);
+          var cell = (Math.floor(wx * k) + Math.floor(wy * k)) & 1;
+          var band = (fx + fy < 1) ? 1 : 0;
+          v = (cell ? band : 1 - band) * 0.82 + fbm(wx * 7, wy * 7, seed, 3) * 0.18;
+        } else if (a.style === 'weave') {
+          var q = Math.max(2, Math.round(scale * 0.9));
+          var u1 = (wx * q + wy * q * 2) % 3, u2 = (wx * q * 2 - wy * q) % 3;
+          if (u1 < 0) u1 += 3; if (u2 < 0) u2 += 3;
+          v = ((u1 < 1.15) !== (u2 < 1.15)) ? 0.86 : 0.14;
+          v += (fbm(wx * 9, wy * 9, seed, 2) - 0.5) * 0.22;
+        } else if (a.style === 'plant') {
+          var dx = wx - 0.5, dy = wy - 0.5, r = Math.sqrt(dx * dx + dy * dy) + 0.001;
+          var ang = Math.atan2(dy, dx);
+          var leaf = Math.cos(ang * 7 + r * scale * 6 + fbm(wx * 4, wy * 4, seed, 3) * 3.2);
+          v = 0.5 + 0.5 * leaf * (1 - r * 0.55) + 0.28 * ridged(wx * 5, wy * 5, seed);
+        } else if (a.style === 'wave') {
+          var ph = wx * Math.PI * scale * 2 + (fbm(wx * 3, wy * 3, seed, 3) - 0.5) * 7;
+          v = 0.5 + 0.5 * Math.sin(ph) * 0.75 + 0.35 * fbm(wx * 6, wy * 6, seed, 2);
+        } else if (a.style === 'cloud') {
+          var cl = 0.55 * fbm(wx * 4, wy * 4, seed, 4) + 0.45 * ridged(wx * 7, wy * 7, seed);
+          v = cl * cl * 1.25;
+        } else if (a.style === 'prog') {
+          var p1 = fbm(wx * 2.4, wy * 2.4, seed, 5), p2 = fbm(wx * 6 + 9, wy * 6, seed + 9, 3);
+          v = 0.62 * p1 + 0.38 * p2;
+          v = v * v * (3 - 2 * v);
+        } else {
+          v = 0.7 * fbm(wx * 5, wy * 5, seed, 4) + 0.3 * hash2(i, j, seed);
+        }
+        val.push(v);
+      }
+    }
+    // 对称折叠
+    if (a.sym > 1) {
+      for (j = 0; j < nV; j++) {
+        for (i = 0; i < Math.floor(nU / 2); i++) {
+          var m = (a.sym === 4) ? Math.floor(nU / 2) - 1 - i : nU - 1 - i;
+          var avg = (val[j * nU + i] + val[j * nU + m]) / 2;
+          val[j * nU + i] = avg; val[j * nU + m] = avg;
+        }
+      }
+      if (a.sym === 4) {
+        for (j = 0; j < Math.floor(nV / 2); j++) {
+          for (i = 0; i < nU; i++) {
+            var mj = nV - 1 - j, avg2 = (val[j * nU + i] + val[mj * nU + i]) / 2;
+            val[j * nU + i] = avg2; val[mj * nU + i] = avg2;
+          }
+        }
+      }
+    }
+    // 按密度取阈值
+    var sorted = val.slice().sort(function (x, y) { return y - x; });
+    var q = Math.min(sorted.length - 1, Math.max(0, Math.round(sorted.length * (a.density / 100))));
+    var thr = sorted[q];
+    for (i = 0; i < cells.length; i++) cells[i] = val[i] >= thr ? 1 : 0;
+    V20.info.aiCells = cells.length;
+    V20.aiPending = cells;
+    return cells;
+  };
+  V20.drawAi = function () {
+    var cv = $('v20AiPrev'); if (!cv) return;
+    if (V20.aiPending && V20.aiPending.length !== S.grid.nU * S.grid.nV) V20.aiPending = V20.genPattern();
+    var ctx = cv.getContext('2d'), w = cv.width, h = cv.height, cells = V20.aiPending;
+    ctx.clearRect(0, 0, w, h);
+    if (!cells) {
+      ctx.fillStyle = '#6b5535'; ctx.font = '11px system-ui';
+      ctx.fillText('点「重新生成」出预览', 8, 20);
+      return;
+    }
+    var nU = S.grid.nU, nV = S.grid.nV, cw = w / nU, ch = h / nV, ones = 0, i, j, on;
+    for (j = 0; j < nV; j++) {
+      for (i = 0; i < nU; i++) {
+        on = cells[j * nU + i]; ones += on;
+        ctx.fillStyle = on ? '#8a5f2c' : '#f1e4c8';
+        ctx.fillRect(i * cw, j * ch, Math.max(1, cw - 0.35), Math.max(1, ch - 0.35));
+      }
+    }
+    ctx.strokeStyle = 'rgba(107,85,53,0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, w - 1, h - 1);
+    V20.info.aiPreviewOnes = ones;
+  };
+
+  V20.aiPreview = function () {
+    var c = V20.genPattern(); V20.drawAi(); V20.aiApplied = false;
+    var ones = 0, i;
+    for (i = 0; i < c.length; i++) ones += c[i];
+    var el = $('v20AiOut');
+    if (el) el.textContent = '预览 ' + S.grid.nU + '×' + S.grid.nV + ' · ' + ones + '/' + c.length + ' 格（' + (100 * ones / c.length).toFixed(0) + '% 纬在上，未写入）';
+    return { total: c.length, ones: ones };
+  };
+
+  V20.applyPattern = function () {
+    var cells = V20.aiPending, st = S;
+    if (!cells || cells.length !== st.grid.nU * st.grid.nV) cells = V20.genPattern();
+    if (!st.cells || st.cells.length !== cells.length) return null;
+    for (var i = 0; i < cells.length; i++) st.cells[i] = cells[i];
+    if (st.flags) for (var q = 0; q < st.flags.length; q++) st.flags[q] = 0;
+    WS.buildAll();
+    if (WS.hooks && WS.hooks.change) WS.hooks.change();
+    var ones = 0;
+    for (var k = 0; k < cells.length; k++) ones += cells[k];
+    V20.aiApplied = true;
+    V20.drawAi();
+    return { total: cells.length, ones: ones };
+  };
+
+  V20.exportPatternSVG = function () {
+    var cells = V20.aiPending || S.cells;
+    var nU = S.grid.nU, nV = S.grid.nV, cw = 12, ch = 12, pad = 24;
+    var head = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (nU * cw + pad * 2) + '" height="' + (nV * ch + pad * 2) + '" viewBox="0 0 ' + (nU * cw + pad * 2) + ' ' + (nV * ch + pad * 2) + '">';
+    var body = '<rect width="100%" height="100%" fill="#fbf6ea"/><g transform="translate(' + pad + ',' + pad + ')">';
+    for (var j = 0; j < nV; j++) {
+      for (var i = 0; i < nU; i++) {
+        if (cells[j * nU + i]) {
+          body += '<rect x="' + (i * cw) + '" y="' + (j * ch) + '" width="' + (cw - 1) + '" height="' + (ch - 1) + '" fill="#a5803f"/>';
+        }
+      }
+    }
+    body += '</g><text x="' + pad + '" y="' + (pad - 8) + '" font-size="11" fill="#6b5535">WeaveStudio · 组织纹样 ' + nU + '×' + nV + '（可复用至纸雕 / 折扇）</text></svg>';
+    return head + body + '</svg>';
+  };
+
+  /* ---------------- AR：透明底 3D 帧 + 实景合成 ---------------- */
+  // 离屏渲染，避免依赖当前页面是否显示 3D 画布
+  V20.snapCut = function () {
+    if (!G || !G.scene || !G.camera) return null;
+    var cv = document.createElement('canvas'); cv.width = 900; cv.height = 900;
+    var rr;
+    try {
+      rr = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    } catch (e) { return null; }
+    var bg = G.scene.background, hidden = [], i;
+    G.scene.traverse(function (o) {
+      if (o.isMesh && o.geometry && o.geometry.type === 'CircleGeometry' && o.visible) { o.visible = false; hidden.push(o); }
+    });
+    if (G.marker && G.marker.visible) { G.marker.visible = false; hidden.push(G.marker); }
+    try {
+      rr.setPixelRatio(1); rr.setSize(900, 900, false);
+      rr.setClearAlpha(0);
+      if (G.renderer) {
+        rr.outputColorSpace = G.renderer.outputColorSpace;
+        rr.toneMapping = G.renderer.toneMapping;
+        rr.toneMappingExposure = G.renderer.toneMappingExposure;
+      }
+      rr.shadowMap.enabled = !!G.renderer.shadowMap.enabled;
+      rr.shadowMap.type = THREE.PCFSoftShadowMap;
+      var cam = G.camera.clone();
+      cam.aspect = 1; cam.updateProjectionMatrix();
+      G.scene.background = null;
+      rr.render(G.scene, cam);
+      /* 自动裁到主体包围：透明留白不再进入 AR 图框，避免“方框套器物” */
+      var tmp = document.createElement('canvas'); tmp.width = 900; tmp.height = 900;
+      var tctx = tmp.getContext('2d'); tctx.drawImage(cv, 0, 0);
+      var dd, minX = 900, minY = 900, maxX = -1, maxY = -1, xx, yy, al;
+      try { dd = tctx.getImageData(0, 0, 900, 900).data; } catch (e) { dd = null; }
+      if (dd) {
+        for (yy = 0; yy < 900; yy++) for (xx = 0; xx < 900; xx++) {
+          al = dd[(yy * 900 + xx) * 4 + 3];
+          if (al > 10) { if (xx < minX) minX = xx; if (xx > maxX) maxX = xx; if (yy < minY) minY = yy; if (yy > maxY) maxY = yy; }
+        }
+      }
+      if (!dd || maxX < 0) return cv.toDataURL('image/png');
+      var pad = 12;
+      minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+      maxX = Math.min(899, maxX + pad); maxY = Math.min(899, maxY + pad);
+      var ow = maxX - minX + 1, oh = maxY - minY + 1;
+      var oc = document.createElement('canvas'); oc.width = ow; oc.height = oh;
+      oc.getContext('2d').drawImage(cv, minX, minY, ow, oh, 0, 0, ow, oh);
+      return oc.toDataURL('image/png');
+    } catch (e) {
+      return null;
+    } finally {
+      G.scene.background = bg;
+      for (i = 0; i < hidden.length; i++) hidden[i].visible = true;
+      rr.dispose();
+      if (rr.forceContextLoss) rr.forceContextLoss();
+    }
+  };
+
+  V20.arCanvas = null;
+  V20.cutImg = null;
+  V20.setCut = function (url) {
+    V20.cut = url || null;
+    V20.cutImg = null;
+    if (!url) { arDraw(); return; }
+    var im = new Image();
+    im.onload = function () {
+      // 按 alpha 包围盒裁掉透明边，让器物真正贴合画框
+      var iw = im.width, ih = im.height;
+      var c = document.createElement('canvas'); c.width = iw; c.height = ih;
+      var cx = c.getContext('2d'); cx.drawImage(im, 0, 0);
+      var d = cx.getImageData(0, 0, iw, ih).data;
+      var minX = iw, minY = ih, maxX = -1, maxY = -1, x, y, a;
+      for (y = 0; y < ih; y++) {
+        for (x = 0; x < iw; x++) {
+          a = d[(y * iw + x) * 4 + 3];
+          if (a > 10) {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX <= minX || maxY <= minY) { V20.cutImg = im; arDraw(); return; }
+      var pad = 3;
+      minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+      maxX = Math.min(iw - 1, maxX + pad); maxY = Math.min(ih - 1, maxY + pad);
+      var bw = maxX - minX + 1, bh = maxY - minY + 1;
+      var cc = document.createElement('canvas'); cc.width = bw; cc.height = bh;
+      cc.getContext('2d').drawImage(c, minX, minY, bw, bh, 0, 0, bw, bh);
+      V20.cutImg = cc; arDraw();
+    };
+    im.src = url;
+  };
+
+  function arFrame(bgImg) {
+    var cv = V20.arCanvas; if (!cv) return null;
+    var w = 480, h = 280;
+    if (bgImg && bgImg.width && bgImg.height) {
+      h = Math.round(w * bgImg.height / bgImg.width);
+      h = Math.max(230, Math.min(440, h));
+    }
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return { w: w, h: h };
+  }
+
+  function cutBox(w, h) {
+    var iw = (V20.cutImg && V20.cutImg.width) || 900;
+    var ih = (V20.cutImg && V20.cutImg.height) || 900;
+    var base = (h * 0.78) / ih;
+    var s = base * (V20.ar.scale / 100);
+    var dw = iw * s, dh = ih * s;
+    var maxW = w * 0.94, maxH = h * 0.94, k;
+    if (dw > maxW || dh > maxH) {
+      k = Math.min(maxW / dw, maxH / dh);
+      dw *= k; dh *= k;
+    }
+    var x = (w - dw) / 2 + (V20.ar.dx || 0);
+    var y = h - dh + (V20.ar.dy || 0);
+    x = Math.max(3, Math.min(w - dw - 3, x));
+    y = Math.max(3, Math.min(h - dh - 3, y));
+    return { x: x, y: y, dw: dw, dh: dh };
+  }
+
+  function arDraw(bgImg) {
+    var cv = V20.arCanvas; if (!cv) return;
+    var bg = bgImg || V20.ar.bg;
+    var fs = arFrame(bg); if (!fs) return;
+    var w = fs.w, h = fs.h, ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    if (bg) {
+      // 等比覆盖裁切，绝不拉伸变形
+      var bs = Math.max(w / bg.width, h / bg.height);
+      var bw = bg.width * bs, bh = bg.height * bs;
+      ctx.drawImage(bg, (w - bw) / 2, (h - bh) / 2, bw, bh);
+      ctx.fillStyle = 'rgba(18,14,9,0.26)';
+      ctx.fillRect(0, h * 0.76, w, h * 0.24);
+    } else {
+      var g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#e9e2d2'); g.addColorStop(1, '#b8a98d');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(90,70,40,0.35)';
+      ctx.fillRect(0, h * 0.74, w, h * 0.26);
+    }
+    // 取景安全框
+    ctx.strokeStyle = 'rgba(138,95,44,0.20)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(6.5, 6.5, w - 13, h - 13);
+
+    if (!V20.cutImg) {
+      ctx.fillStyle = 'rgba(60,45,25,0.85)';
+      ctx.font = '12px system-ui';
+      ctx.fillText('先「取 3D 帧」，再拖动/缩放合成', 10, 22);
+      return;
+    }
+    var img = V20.cutImg;
+    var bx = cutBox(w, h);
+    ctx.drawImage(img, bx.x, bx.y, bx.dw, bx.dh);
+  }
+
+  V20.fitCut = function () {
+    V20.ar.scale = 88; V20.ar.dx = 0; V20.ar.dy = 0;
+    var s = $('v20ArScale'); if (s) s.value = 88;
+    var d = $('v20ArDy'); if (d) d.value = 0;
+    arDraw();
+  };
+
+  V20.arSnap = function () {
+    var cv = V20.arCanvas; if (!cv) return null;
+    return cv.toDataURL('image/png');
+  };
+
+  /* ---------------- 可编织顺序检查 ---------------- */
+  V20.checkSeq = function () {
+    var nU = S.grid.nU, nV = S.grid.nV, steps = [], warnings = [], notes = [], conflicts = 0, sec = 0;
+    steps.push({ id: 'P0', act: '立胎模、铺放射底片', sec: 60 });
+    steps.push({ id: 'K', act: '立经条 ' + nU + ' 根（沿周均布、端头内缩）', sec: nU * 10 });
+    var bands = [];
+    if (V20.twine.on) bands.push({ id: 'B1', name: '绞编带', v: V20.twine.v, span: 0.05, sec: 90 });
+    if (V20.coil.on) bands.push({ id: 'B2', name: '盘绕带', v: (V20.coil.v0 + V20.coil.v1) / 2, span: (V20.coil.v1 - V20.coil.v0) / 2, sec: V20.coil.n * 25 });
+    var bandWefts = [];
+    bands.forEach(function (b) { bandWefts.push(Math.floor(b.v * nV * 0.9999)); });
+    for (var i = 0; i < nV; i++) {
+      var v = (i + 0.5) / nV, over = 0;
+      for (var j = 0; j < nU; j++) if (S.cells[i * nU + j]) over++;
+      var before = '';
+      bands.forEach(function (b, bi) {
+        if (Math.abs(v - b.v) <= b.span) before += b.id + ' ';
+      });
+      if (before) notes.push('第 ' + (i + 1) + ' 条纬条与 ' + before.trim() + ' 同层，带须先于该条完成');
+      steps.push({ id: 'W' + (i + 1), act: '穿第 ' + (i + 1) + ' 条纬条：挑 ' + (nU - over) + ' 根、压 ' + over + ' 根' + (before ? ('；先完成 ' + before.trim()) : ''), sec: S.craft.sec });
+    }
+    conflicts = bandWefts.length ? 0 : 0;
+    // 辅料带若跨过 30% 以上高度，提示分段
+    bands.forEach(function (b) {
+      if (b.span > 0.3) { warnings.push(b.name + ' 覆盖高度超过 30%，建议分段绑扎'); conflicts++; }
+    });
+    var total = 0;
+    steps.forEach(function (s) { total += s.sec; });
+    V20.seq = { done: true, steps: steps, sec: total, conflicts: conflicts, warnings: warnings, notes: notes };
+    V20.info.seqSteps = steps.length; V20.info.seqSec = total; V20.info.seqConflict = conflicts;
+    return V20.seq;
+  };
+
+  V20.seqCSV = function () {
+    var rows = [['序号', '工序', '工时(秒)']];
+    V20.seq.steps.forEach(function (s) { rows.push([s.id, s.act, s.sec]); });
+    return rows.map(function (r) { return r.join(','); }).join('\n');
+  };
+
+  /* ---------------- 面板 ---------------- */
+  function say(txt, bad) { if (window.console) console.log('[V2.0] ' + txt); }
+
+  function initPanel() {
+    var wrap = $('v15Wrap');
+    if (!wrap) { setTimeout(initPanel, 300); return; }
+    if ($('v20Grid')) return;
+    var grid = wrap.querySelector('.v15Grid');
+    var head = wrap.querySelector('.v15head');
+    if (!grid || !head) return;
+
+    // 标签
+    var tabs = document.createElement('div');
+    tabs.className = 'v20tabs';
+    tabs.innerHTML = '<button data-vp="15" class="on">V1.5 辅料</button><button data-vp="20">V2.0 拓展</button>';
+    head.insertBefore(tabs, head.querySelector('b') ? head.querySelector('b').nextSibling : head.firstChild);
+    var st = document.createElement('style');
+    st.textContent = '.v20tabs{display:flex;gap:3px;margin-left:auto;margin-right:10px}'
+      + '.v20tabs button{border:1px solid var(--line);background:#fffdf7;border-radius:5px;padding:2px 8px;font-size:10.5px;color:#6b5535;cursor:pointer;font-family:inherit}'
+      + '.v20tabs button.on{background:#8a5f2c;color:#fffdf7}';
+    document.head.appendChild(st);
+
+    // 第二网格
+    var g2 = document.createElement('div');
+    g2.className = 'v15Grid';
+    g2.id = 'v20Grid';
+    g2.style.display = 'none';
+    g2.innerHTML = [
+      '<div class="v15card"><h4>绞编（两股互绞）</h4>',
+      '  <label class="v15chk"><input type="checkbox" id="v20TwineOn">启用</label>',
+      '  <div class="v15row"><label style="flex:0 0 26px">位置</label><div class="v15seg" id="v20TwineV"><button data-v="0.96">口沿</button><button data-v="0.5" class="on">腰箍</button><button data-v="0.08">底沿</button></div></div>',
+      '  <div class="v15row"><label>幅 mm<input type="number" id="v20TwineAmp" min="3" max="14" step="0.5" value="6"></label>',
+      '    <label>节距 mm<input type="number" id="v20TwinePitch" min="8" max="40" step="1" value="16"></label></div>',
+      '  <div class="v15row"><label>篾径 mm<input type="number" id="v20TwineD" min="1" max="4" step="0.2" value="2"></label></div>',
+      '  <div class="v15out" id="v20TwineOut">未启用</div></div>',
+
+      '<div class="v15card"><h4>盘绕（连续螺旋带）</h4>',
+      '  <label class="v15chk"><input type="checkbox" id="v20CoilOn">启用</label>',
+      '  <div class="v15row"><label>圈数<input type="number" id="v20CoilN" min="2" max="16" step="1" value="6"></label>',
+      '    <label>圈距 mm<input type="number" id="v20CoilGap" min="4" max="20" step="1" value="9"></label></div>',
+      '  <div class="v15row"><label>条宽 mm<input type="number" id="v20CoilW" min="4" max="16" step="1" value="9"></label></div>',
+      '  <div class="v15row"><label>起 %<input type="number" id="v20CoilV0" min="2" max="90" step="2" value="16"></label>',
+      '    <label>止 %<input type="number" id="v20CoilV1" min="8" max="98" step="2" value="40"></label></div>',
+      '  <div class="v15out" id="v20CoilOut">未启用</div></div>',
+
+      '<div class="v15card"><h4>参数化 3D 打印（胎模）</h4>',
+      '  <div class="v15row"><label>壁厚 mm<input type="number" id="v20MoldWall" min="1.5" max="10" step="0.5" value="3"></label>',
+      '    <label>缩放 %<input type="number" id="v20MoldScale" min="40" max="150" step="5" value="100"></label></div>',
+      '  <button class="btn wide v15btn" id="v20Mold">生成并导出 STL</button>',
+      '  <div class="v15out" id="v20MoldOut">按当前器型生成水密壳体（内外壁＋底环＋口环）</div></div>',
+
+      '<div class="v15card"><h4>AI 辅助纹样（本地生成）</h4>',
+      '  <div class="v15row"><label style="flex:0 0 26px">风格</label><div class="v15seg" id="v20AiStyle" style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px"><button data-v="geo" class="on">几何</button><button data-v="weave">编织</button><button data-v="plant">植物</button><button data-v="wave">水波</button><button data-v="cloud">云气</button><button data-v="prog">程序</button><button data-v="rand">随机</button></div></div>',
+      '  <div class="v15row"><label style="flex:0 0 26px">对称</label><div class="v15seg" id="v20AiSym"><button data-v="1">1</button><button data-v="2" class="on">2</button><button data-v="4">4</button></div></div>',
+      '  <div class="v15row"><label>密度<input type="number" id="v20AiDensity" min="10" max="90" step="5" value="50"></label>',
+      '    <label>种子<input type="number" id="v20AiSeed" min="1" max="999" step="1" value="7"></label></div>',
+      '  <div class="v15row"><label>尺度<input type="number" id="v20AiScale" min="2" max="14" step="0.5" value="5"></label>',
+      '    <label>扭曲<input type="number" id="v20AiWarp" min="0" max="100" step="5" value="45"></label></div>',
+      '  <canvas id="v20AiPrev" width="480" height="120" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:5px;background:#fbf6ea"></canvas>',
+      '  <div class="v15row"><button class="btn ghost v15mini" id="v20AiGen">重新生成</button>',
+      '    <button class="btn ghost v15mini" id="v20AiApply">写入组织</button>',
+      '    <button class="btn ghost v15mini" id="v20AiSvg">导出 SVG</button></div>',
+      '  <div class="v15out" id="v20AiOut">预览为组织图（深色=纬在上）；「写入组织」才改动模型</div></div>',
+
+      '<div class="v15card"><h4>AR 实景合成预览</h4>',
+      '  <canvas id="v20Ar" width="480" height="280" style="width:100%;height:auto;display:block;border-radius:6px;border:1px solid var(--line);background:#efe6d3"></canvas>',
+      '  <div class="v15row"><button class="btn ghost v15mini" id="v20ArShot">取 3D 帧</button>',
+      '    <button class="btn ghost v15mini" id="v20ArCam">抓摄像头</button>',
+      '    <label class="btn ghost v15mini" style="text-align:center">上传实景<input type="file" id="v20ArFile" accept="image/*" hidden></label></div>',
+      '  <div class="v15row"><label>大小 %<input type="number" id="v20ArScale" min="20" max="120" step="2" value="88"></label>',
+      '    <label>上下 px<input type="number" id="v20ArDy" min="-200" max="200" step="2" value="0"></label>',
+      '    <button class="btn ghost v15mini" id="v20ArFit">自动贴合</button></div>',
+      '  <div class="v15row"><button class="btn wide v15btn" id="v20ArSave">合成并保存 PNG</button></div>',
+      '  <div class="v15out" id="v20ArOut">拖动移动 · 滚轮缩放 · 背景等比裁切、器物不越框</div></div>',
+
+      '<div class="v15card"><h4>可编织顺序检查</h4>',
+      '  <button class="btn wide v15btn" id="v20Seq">检查顺序并出工序</button>',
+      '  <div class="v15out" id="v20SeqOut">胎模 → 底片 → 经条 → 辅料带 → 纬条逐条</div>',
+      '  <div class="v15row"><button class="btn ghost v15mini" id="v20SeqCsv">导出工序 CSV</button></div></div>'
+    ].join('\n');
+    wrap.appendChild(g2);
+
+    V20.arCanvas = $('v20Ar');
+
+    // 事件
+    function on(id, ev, fn) { var el = $(id); if (el) el.addEventListener(ev, fn); }
+    function seg(id, key) {
+      var el = $(id); if (!el) return;
+      el.addEventListener('click', function (e) {
+        var b = e.target; if (!b || b.tagName !== 'BUTTON') return;
+        Array.prototype.forEach.call(el.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+        var v = b.getAttribute('data-v');
+        if (key === 'v') V20.twine.v = parseFloat(v);
+        if (key === 'style') V20.ai.style = v;
+        if (key === 'sym') V20.ai.sym = parseInt(v, 10);
+        if (V20.twine.on || V20.coil.on) { V20.rebuild(); WS.buildAll(); }
+        if (key === 'style' || key === 'sym') V20.aiPreview();
+        V20.refresh(); if (typeof V20.onDone === 'function') V20.onDone();
+      });
+    }
+    seg('v20TwineV', 'v'); seg('v20AiStyle', 'style'); seg('v20AiSym', 'sym');
+
+    on('v20TwineOn', 'change', function () { V20.twine.on = this.checked; WS.buildAll(); V20.refresh(); });
+    on('v20CoilOn', 'change', function () { V20.coil.on = this.checked; WS.buildAll(); V20.refresh(); });
+    on('v20TwineAmp', 'change', function () { V20.twine.amp = parseFloat(this.value) || 6; V20.rebuild(); V20.refresh(); });
+    on('v20TwinePitch', 'change', function () { V20.twine.pitch = parseFloat(this.value) || 16; V20.rebuild(); V20.refresh(); });
+    on('v20TwineD', 'change', function () { V20.twine.d = parseFloat(this.value) || 2; V20.rebuild(); V20.refresh(); });
+    on('v20CoilN', 'change', function () { V20.coil.n = parseInt(this.value, 10) || 6; V20.rebuild(); V20.refresh(); });
+    on('v20CoilGap', 'change', function () { V20.coil.gap = parseFloat(this.value) || 9; V20.rebuild(); V20.refresh(); });
+    on('v20CoilW', 'change', function () { V20.coil.w = parseFloat(this.value) || 9; V20.rebuild(); V20.refresh(); });
+    on('v20CoilV0', 'change', function () { V20.coil.v0 = (parseFloat(this.value) || 16) / 100; V20.rebuild(); V20.refresh(); });
+    on('v20CoilV1', 'change', function () { V20.coil.v1 = (parseFloat(this.value) || 40) / 100; V20.rebuild(); V20.refresh(); });
+
+    on('v20MoldWall', 'change', function () { V20.mold.wall = parseFloat(this.value) || 3; V20.refresh(); });
+    on('v20MoldScale', 'change', function () { V20.mold.scale = parseFloat(this.value) || 100; V20.refresh(); });
+    on('v20Mold', 'click', function () {
+      if (WS.isMat()) { $('v20MoldOut').textContent = '席子为平板：胎模 STL 目前仅支持旋转体（圆筒／碗／盘）。'; return; }
+      var txt = V20.buildMoldSTL();
+      dl('weave_mold_v20.stl', new Blob([txt], { type: 'model/stl' }));
+      $('v20MoldOut').textContent = V20.info.moldTris + ' 三角面 · ' + nf(V20.info.moldBytes / 1024, 0) + ' KB · 壁厚 ' + nf(V20.mold.wall, 1) + ' mm · 缩放 ' + V20.mold.scale + '%';
+      V20.refresh();
+    });
+
+    on('v20AiDensity', 'change', function () { V20.ai.density = parseFloat(this.value) || 50; V20.aiPreview(); V20.refresh(); });
+    on('v20AiSeed', 'change', function () { V20.ai.seed = parseInt(this.value, 10) || 7; V20.aiPreview(); V20.refresh(); });
+    on('v20AiScale', 'change', function () { V20.ai.scale = Math.max(2, Math.min(14, parseFloat(this.value) || 5)); V20.aiPreview(); V20.refresh(); });
+    on('v20AiWarp', 'change', function () { V20.ai.warp = Math.max(0, Math.min(1, (parseFloat(this.value) || 0) / 100)); V20.aiPreview(); V20.refresh(); });
+    on('v20AiGen', 'click', function () {
+      var r = V20.aiPreview();
+      if (r) $('v20AiOut').textContent = '已重新生成：' + r.ones + '/' + r.total + ' 格（' + (100 * r.ones / r.total).toFixed(0) + '% 纬在上，未写入）';
+      V20.refresh();
+    });
+    on('v20AiApply', 'click', function () {
+      var r = V20.applyPattern();
+      if (!r) { $('v20AiOut').textContent = '网格未就绪'; return; }
+      $('v20AiOut').textContent = '已写入组织：' + r.ones + '/' + r.total + ' 格（纬在上）；可继续调参重生成';
+      V20.refresh();
+    });
+    on('v20AiSvg', 'click', function () {
+      if (!V20.aiPending) V20.aiPreview();
+      dl('weave_pattern.svg', new Blob([V20.exportPatternSVG()], { type: 'image/svg+xml' }));
+      $('v20AiOut').textContent = '已导出 SVG（' + S.grid.nU + '×' + S.grid.nV + '，取当前预览），可用于纸雕、折扇';
+    });
+
+    on('v20ArShot', 'click', function () {
+      var u = V20.snapCut();
+      if (!u) { $('v20ArOut').textContent = '3D 视图不可用'; return; }
+      V20.setCut(u);
+      $('v20ArOut').textContent = '已取透明底 3D 帧；可拖动画面或滚轮缩放';
+    });
+    on('v20ArCam', 'click', function () {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('v20ArOut').textContent = '此环境不支持摄像头'; return; }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (st) {
+        var v = document.createElement('video');
+        v.srcObject = st; v.play();
+        setTimeout(function () {
+          var c = document.createElement('canvas'); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+          c.getContext('2d').drawImage(v, 0, 0);
+          var img = new Image(); img.onload = function () { V20.ar.bg = img; arDraw(img); }; img.src = c.toDataURL('image/png');
+          st.getTracks().forEach(function (t) { t.stop(); });
+          $('v20ArOut').textContent = '已抓一帧摄像头画面';
+        }, 600);
+      }).catch(function () { $('v20ArOut').textContent = '摄像头被拒绝或不可用（file:// 下常见），可改用上传实景'; });
+    });
+    on('v20ArFile', 'change', function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var img = new Image();
+        img.onload = function () { V20.ar.bg = img; arDraw(img); $('v20ArOut').textContent = '已载入实景照片'; };
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(f);
+      this.value = '';
+    });
+    on('v20ArScale', 'change', function () {
+      var v = parseFloat(this.value) || 88;
+      V20.ar.scale = Math.max(20, Math.min(240, v));
+      this.value = V20.ar.scale;
+      arDraw();
+    });
+    on('v20ArDy', 'change', function () {
+      V20.ar.dy = Math.max(-200, Math.min(200, parseFloat(this.value) || 0));
+      arDraw();
+    });
+    on('v20ArFit', 'click', function () {
+      V20.fitCut();
+      $('v20ArOut').textContent = '已自动贴合：居中、按画框高度等比缩放';
+    });
+    on('v20ArSave', 'click', function () {
+      var shoot = function () {
+        arDraw();
+        setTimeout(function () {
+          var url = V20.arSnap();
+          if (!url) return;
+          var a = document.createElement('a'); a.href = url; a.download = 'weave_ar_preview.png'; a.click();
+          $('v20ArOut').textContent = '已保存合成图（离线实景合成，' + V20.arCanvas.width + '×' + V20.arCanvas.height + '）';
+        }, 80);
+      };
+      if (!V20.cutImg) {
+        var u = V20.snapCut();
+        if (!u) { $('v20ArOut').textContent = '3D 帧不可用'; return; }
+        V20.setCut(u);
+        setTimeout(shoot, 500);
+        return;
+      }
+      shoot();
+    });
+
+    // 拖动 / 滚轮缩放（器物始终留在框内）
+    (function () {
+      var cv = V20.arCanvas; if (!cv) return;
+      var drag = null, k = 1;
+      cv.style.cursor = 'grab';
+      cv.style.touchAction = 'none';
+      cv.addEventListener('pointerdown', function (e) {
+        drag = { x: e.clientX, y: e.clientY, dx: V20.ar.dx || 0, dy: V20.ar.dy || 0 };
+        k = cv.width / (cv.getBoundingClientRect().width || cv.width);
+        if (cv.setPointerCapture) { try { cv.setPointerCapture(e.pointerId); } catch (er) { } }
+        cv.style.cursor = 'grabbing';
+        e.preventDefault();
+      });
+      cv.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        V20.ar.dx = drag.dx + (e.clientX - drag.x) * k;
+        V20.ar.dy = drag.dy + (e.clientY - drag.y) * k;
+        var d = $('v20ArDy'); if (d) d.value = Math.round(V20.ar.dy);
+        arDraw();
+      });
+      var end = function () { drag = null; cv.style.cursor = 'grab'; };
+      cv.addEventListener('pointerup', end);
+      cv.addEventListener('pointercancel', end);
+      cv.addEventListener('pointerleave', function () { if (drag) end(); });
+      cv.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        var v = (V20.ar.scale || 88) + (e.deltaY > 0 ? -3 : 3);
+        v = Math.max(20, Math.min(240, v));
+        V20.ar.scale = v;
+        var s = $('v20ArScale'); if (s) s.value = v;
+        arDraw();
+      }, { passive: false });
+    })();
+
+    on('v20Seq', 'click', function () {
+      var r = V20.checkSeq();
+      $('v20SeqOut').textContent = r.steps.length + ' 步 · 约 ' + nf(r.sec / 60, 1) + ' min · 冲突 ' + r.conflicts + ' 处 · 层间提示 ' + r.notes.length + ' 条' + (r.notes.length ? ('：' + r.notes[0]) : '');
+      V20.refresh();
+    });
+    on('v20SeqCsv', 'click', function () {
+      if (!V20.seq.done) V20.checkSeq();
+      dl('weave_sequence.csv', new Blob(['\ufeff' + V20.seqCSV()], { type: 'text/csv' }));
+    });
+
+    // 标签切换
+    tabs.addEventListener('click', function (e) {
+      var b = e.target; if (!b || b.tagName !== 'BUTTON') return;
+      Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); });
+      var p = b.getAttribute('data-vp');
+      grid.style.display = (p === '15') ? '' : 'none';
+      g2.style.display = (p === '20') ? '' : 'none';
+    });
+
+    V20.onDone = V20.refresh;
+    V20.aiPreview();
+    arDraw();
+    V20.refresh();
+  }
+
+  V20.refresh = function () {
+    if (!$('v20Grid')) return;
+    if ($('v20AiPrev') && V20.aiPending && V20.aiPending.length !== S.grid.nU * S.grid.nV) V20.aiPreview();
+    var i = V20.info;
+    if ($('v20TwineOut')) $('v20TwineOut').textContent = V20.twine.on ? (i.twineTurns + ' 节 · 单股 ' + nf(i.twineLen * 100, 1) + ' cm') : '未启用';
+    if ($('v20CoilOut')) $('v20CoilOut').textContent = V20.coil.on ? (i.coilTurns + ' 圈 · 单条 ' + nf(i.coilLen * 100, 1) + ' cm') : '未启用';
+    if ($('v20SeqOut') && V20.seq.done) $('v20SeqOut').textContent = V20.seq.steps.length + ' 步 · 约 ' + nf(V20.seq.sec / 60, 1) + ' min · 冲突 ' + V20.seq.conflicts + ' 处 · 层间提示 ' + (V20.seq.notes ? V20.seq.notes.length : 0) + ' 条';
+  };
+
+  function dl(name, blob) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  window.__wsV20 = { V20: V20, rebuild: V20.rebuild, checks: V20.checks, genPattern: V20.genPattern, applyPattern: V20.applyPattern, buildMoldSTL: V20.buildMoldSTL, checkSeq: V20.checkSeq, snapCut: V20.snapCut, setCut: V20.setCut, arDraw: arDraw, cutBox: cutBox, aiPreview: V20.aiPreview };
+
+  if (document.readyState === 'complete') setTimeout(initPanel, 200);
+  else window.addEventListener('load', function () { setTimeout(initPanel, 200); });
+
+})();
+
 
 </script>
 </body>
